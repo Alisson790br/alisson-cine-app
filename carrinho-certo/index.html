@@ -238,18 +238,50 @@ const per=it=>it&&it.kg?'/kg':'';
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
 
-/* ---------- storage (IndexedDB) ---------- */
-let db;
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('carrinho-certo',1);
- r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('trips',{keyPath:'id'});d.createObjectStore('photos')};
- r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
-const tx=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
-const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-const putTrip=t=>req(tx('trips','readwrite').put(t));
-const allTrips=()=>req(tx('trips').getAll());
-const putPhoto=(k,b)=>req(tx('photos','readwrite').put(b,k));
-const getPhoto=k=>req(tx('photos').get(k));
-const delPhoto=k=>req(tx('photos','readwrite').delete(k));
+/* ---------- armazenamento: IndexedDB + cópias de segurança (Cache Storage e localStorage) ----------
+   O Safari do iPhone às vezes perde dados de blob no IndexedDB de apps da tela de início.
+   Por isso: fotos são gravadas como texto (dataURL) e cada gravação vai para mais de um lugar. */
+let db=null;
+function openDB(){return new Promise((res,rej)=>{let done=false;const to=setTimeout(()=>{if(!done){done=true;rej(new Error('timeout'))}},5000);
+ try{const r=indexedDB.open('carrinho-certo',1);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('trips'))d.createObjectStore('trips',{keyPath:'id'});if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos')};
+  r.onsuccess=()=>{if(done)return;done=true;clearTimeout(to);db=r.result;res()};r.onerror=()=>{if(done)return;done=true;clearTimeout(to);rej(r.error)}}
+ catch(e){done=true;clearTimeout(to);rej(e)}})}
+// espera a transação TERMINAR (commit em disco), não só o pedido
+const idb=(store,mode,fn)=>new Promise((res,rej)=>{if(!db)return rej(new Error('sem db'));try{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));
+ t.oncomplete=()=>res(r?r.result:undefined);t.onerror=t.onabort=()=>rej(t.error||new Error('abort'))}catch(e){rej(e)}});
+const hasCache=()=>{try{return 'caches' in window&&location.protocol!=='file:'}catch(_){return false}};
+const CK='cc-dados';
+const cacheKey=k=>new URL('__dados/'+k,location.href).href;
+async function cachePut(k,body,type){if(!hasCache())return;const c=await caches.open(CK);await c.put(cacheKey(k),new Response(body,{headers:{'Content-Type':type}}))}
+async function cacheGet(k){if(!hasCache())return null;const c=await caches.open(CK);return await c.match(cacheKey(k))||null}
+async function cacheDel(k){if(!hasCache())return;const c=await caches.open(CK);await c.delete(cacheKey(k))}
+const blobToDataURL=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)});
+const dataURLToBlob=u=>{const [h,d]=u.split(',');const bin=atob(d);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})};
+let saveFail=0;
+const TRIPS=new Map();
+function lsWrite(){try{localStorage.setItem('cc-trips',JSON.stringify([...TRIPS.values()]))}catch(_){}}
+async function putTrip(t){t.saved=Date.now();TRIPS.set(t.id,t);let ok=0;const clean=JSON.parse(JSON.stringify(t));
+ try{await idb('trips','readwrite',o=>o.put(clean));ok++}catch(e){console.log('idb trip',e)}
+ try{lsWrite();if(localStorage.getItem('cc-trips'))ok++}catch(_){}
+ try{await cachePut('trips.json',JSON.stringify([...TRIPS.values()]),'application/json');ok++}catch(e){}
+ if(!ok){saveFail++;toast('⚠️ Não consegui salvar! Abra o app pelo ícone da tela de início.')}}
+async function delTrip(id){TRIPS.delete(id);try{await idb('trips','readwrite',o=>o.delete(id))}catch(_){}lsWrite();try{await cachePut('trips.json',JSON.stringify([...TRIPS.values()]),'application/json')}catch(_){}}
+async function allTrips(){const found=new Map();const add=arr=>(arr||[]).forEach(t=>{if(!t||!t.id)return;const o=found.get(t.id);if(!o||(t.saved||0)>(o.saved||0))found.set(t.id,t)});
+ try{add(await idb('trips','readonly',o=>o.getAll()))}catch(_){}
+ try{add(JSON.parse(localStorage.getItem('cc-trips')||'[]'))}catch(_){}
+ try{const r=await cacheGet('trips.json');if(r)add(await r.json())}catch(_){}
+ found.forEach((t,id)=>TRIPS.set(id,t));return [...found.values()]}
+async function putPhoto(k,blob){const url=await blobToDataURL(blob);let ok=0;
+ try{await idb('photos','readwrite',o=>o.put(url,k));ok++}catch(e){console.log('idb foto',e)}
+ try{await cachePut('fotos/'+k,blob,'image/jpeg');ok++}catch(_){}
+ if(!ok)toast('⚠️ Não consegui guardar a foto');return ok}
+async function getPhoto(k){let v=null;try{v=await idb('photos','readonly',o=>o.get(k))}catch(_){}
+ if(typeof v==='string'&&v.startsWith('data:'))return dataURLToBlob(v);
+ if(v instanceof Blob&&v.size)return v;
+ try{const r=await cacheGet('fotos/'+k);if(r)return await r.blob()}catch(_){}
+ return null}
+async function delPhoto(k){try{await idb('photos','readwrite',o=>o.delete(k))}catch(_){}try{await cacheDel('fotos/'+k)}catch(_){}}
 
 let trip, viewingOld=null, urlCache={};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -304,7 +336,7 @@ async function render(){
   const d=document.createElement('div');d.className='item';
   d.innerHTML=`<div class="top">${url?`<img src="${url}">`:'<div class="ph">🛍️</div>'}
    <div class="info"><div class="n">${esc(it.name||'Sem nome')}</div>
-   <div class="d">${qu(it)} × ${fmt(p.unit)}${per(it)}<span class="rule ${p.rule==='Varejo'?'v':''}">${esc(p.rule)}</span></div></div>
+   <div class="d">${qu(it)} × ${fmt(p.unit)}${per(it)}<span class="rule ${p.rule==='Varejo'?'v':''}">${esc(p.rule)}</span>${it.draft?'<span class="rule" style="background:#fdecea;color:#c0392b">Revisar</span>':''}</div></div>
    <div class="p">${p.save>0?'<s>'+fmt(p.gross)+'</s>':''}${fmt(p.total)}</div></div>`+
    (p.tip&&!viewingOld?`<div class="tip"><span>💡 ${esc(p.tip)}</span><button>+${qtxt(p.need)}</button></div>`:'');
   const im=d.querySelector('img');if(im)im.onclick=e=>{e.stopPropagation();view(it,url,t)};
@@ -347,6 +379,10 @@ $('cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
  pendingTaken=Date.now();
  try{pendingBlob=await shrink(f)}catch(_){pendingBlob=f}
  pendingURL=URL.createObjectURL(pendingBlob);setShot(pendingURL);
+ // salva na hora: o item já entra na lista (como rascunho) com a foto guardada
+ if(!editing&&!viewingOld){const it={id:uid(),added:Date.now(),draft:true,name:'',qty:1,varejo:0,atac:0,atMin:0,cartao:0};
+  it.photo='p_'+uid();it.taken=pendingTaken;await putPhoto(it.photo,pendingBlob);urlCache[it.photo]=pendingURL;
+  trip.items.push(it);editing=it;pendingBlob=null;await putTrip(trip);render();$('bDel').style.display='block'}
  if(!(window.Android&&Android.hasOcr&&Android.hasOcr())){if(window.webOcr)webOcr(f);else ocrMsg('')}
 };
 // Leitura da etiqueta: o app Android lê a foto e chama estas funções
@@ -363,6 +399,7 @@ window.onOcr=lines=>{
  if(!r.varejo){ocrMsg('fail','Não consegui ler o preço nesta foto. Digite os valores ou tire outra foto mais de perto, com a etiqueta reta e bem iluminada.')}
  else ocrMsg('done','✨ Preenchido pela foto: <b>'+filled.join(', ')+'</b>. Confira os campos destacados.');
  if(!$('fName').value&&!r.kg)setTimeout(()=>$('fName').focus(),200);
+ autosaveDraft();
 };
 window.onOcrFail=()=>ocrMsg('fail','Não consegui ler a etiqueta. Digite os valores manualmente.');
 F.forEach(i=>$(i).addEventListener('input',()=>$(i).classList.remove('auto')));
@@ -385,9 +422,15 @@ function updSub(){const f=readForm(),p=priceOf(f,trip&&trip.card);
  if(!trip?.card&&f.cartao>0&&f.cartao<p.unit)tip+=(tip?'\n':'')+'💳 Com cartão Passaí sairia '+fmt(f.cartao*f.qty);
  $('fTip').textContent=tip;$('fTip').style.whiteSpace='pre-line'}
 ['fVar','fAt','fAtN','fCard','fQty','dPromo','dPct','dLeve','dPague'].forEach(i=>$(i).addEventListener('input',updSub));
+let draftT=null;
+function autosaveDraft(){if(!editing||!editing.draft)return;clearTimeout(draftT);draftT=setTimeout(async()=>{if(!editing||!editing.draft)return;
+ const f=readForm();Object.assign(editing,f,{draft:true});if(editing.disc&&editing.disc.t==='none')delete editing.disc;await putTrip(trip);render()},400)}
+['fName','fVar','fAt','fAtN','fCard','fQty','fKg'].forEach(i=>$(i).addEventListener('input',autosaveDraft));
 $('qm').onclick=()=>{let q=num($('fQty').value);if($('fKg').checked)q=Math.max(0.1,r2(q-0.1));else q=Number.isInteger(q)?Math.max(1,q-1):Math.max(1,Math.floor(q));$('fQty').value=qtxt(Math.round(q*1000)/1000);updSub()};
 $('qp').onclick=()=>{let q=num($('fQty').value);q=$('fKg').checked?r2(q+0.1):Math.floor(q)+1;$('fQty').value=qtxt(Math.round(q*1000)/1000);updSub()};
-$('bCancel').onclick=()=>$('edit').classList.remove('on');
+$('bCancel').onclick=async()=>{clearTimeout(draftT);
+ if(editing&&editing.draft&&!editing.varejo&&!editing.name){trip.items=trip.items.filter(i=>i!==editing);if(editing.photo)await delPhoto(editing.photo);await putTrip(trip);render()}
+ $('edit').classList.remove('on')};
 $('fName').onkeydown=e=>{if(e.key==='Enter')$('fVar').focus()};
 $('bSave').onclick=async()=>{
  const f=readForm();
@@ -398,7 +441,7 @@ $('bSave').onclick=async()=>{
  if(!f.atac)f.atMin=0;
  let it=editing;
  if(!it){it={id:uid(),added:Date.now()};trip.items.push(it)}
- Object.assign(it,f);delete it.price;if(it.disc.t==='none')delete it.disc;
+ Object.assign(it,f);delete it.price;delete it.draft;if(it.disc.t==='none')delete it.disc;
  if(pendingBlob){if(it.photo){await delPhoto(it.photo);delete urlCache[it.photo]}it.photo='p_'+uid();it.taken=pendingTaken;await putPhoto(it.photo,pendingBlob);urlCache[it.photo]=pendingURL;
   if(window.Android&&Android.savePhoto){try{const fr=new FileReader();fr.onload=()=>Android.savePhoto(fr.result.split(',')[1],'carrinho_'+it.photo+'.jpg');fr.readAsDataURL(pendingBlob)}catch(_){}}}
  await putTrip(trip);$('edit').classList.remove('on');render();toast('Item salvo ✓  Total: '+fmt(sum(trip)))};
@@ -470,7 +513,7 @@ $('bHist').onclick=async()=>{const all=(await allTrips()).filter(t=>t.done).sort
   d.onclick=()=>{viewingOld=t;sheet('histS',false);render();toast('Toque em ⋮ para voltar à compra atual')};
   d.querySelector('.sh').onclick=e=>{e.preventDefault();e.stopPropagation();share(t)};
   d.querySelector('.rm').onclick=async e=>{e.preventDefault();e.stopPropagation();if(!confirm('Apagar esta compra e suas fotos?'))return;
-   for(const i of t.items)if(i.photo)await delPhoto(i.photo);await req(tx('trips','readwrite').delete(t.id));d.remove()};
+   for(const i of t.items)if(i.photo)await delPhoto(i.photo);await delTrip(t.id);d.remove()};
   H.appendChild(d)}
  sheet('histS',true)};
 $('hClose').onclick=()=>sheet('histS',false);
@@ -490,8 +533,10 @@ $('mUpd').onclick=e=>{e.preventDefault();sheet('menu',false);if(!hasUpd()){toast
 if(window.Android&&Android.appVersion)$('verTxt').textContent='— versão atual '+Android.appVersion();
 if(hasUpd())setTimeout(()=>Android.checkUpdate(false),1500);
 
-(async()=>{try{await openDB();const all=await allTrips();trip=all.find(t=>!t.done);if(!trip){trip=newTrip();await putTrip(trip)}}
- catch(e){trip=newTrip();toast('Armazenamento indisponível')}trip.items.forEach(norm);render()})();
+(async()=>{try{await openDB()}catch(e){console.log('IndexedDB indisponível',e)}
+ try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(_){}
+ const all=await allTrips();trip=all.filter(t=>!t.done).sort((a,b)=>(b.saved||0)-(a.saved||0))[0];
+ if(!trip){trip=newTrip();await putTrip(trip)}trip.items.forEach(norm);render()})();
 </script>
 </body>
 </html>
