@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "2.3",
+  "versionCode": 6,
+  "versionName": "2.4",
   "url": "https://raw.githubusercontent.com/Alisson790br/alisson-cine-app/main/carrinho-certo/CarrinhoCerto.apk",
-  "notes": "Leitor de etiquetas mais preciso (caixa preta do Passaí, quantidade do atacado, nomes)."
+  "notes": "Correção: o app não preenche mais preços em fotos que não são etiquetas (ex.: data/hora da foto)."
 }
