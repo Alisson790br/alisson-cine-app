@@ -1,5 +1,5 @@
 /* Service worker: deixa o app funcionando offline (iPhone/navegador). */
-const CACHE = 'minhaescala-v2';
+const CACHE = 'minhaescala-v3';
 const CORE = [
   './', './index.html', './css/app.css', './js/app.js', './js/engine.js', './js/ocr.js',
   './vendor/tesseract.min.js', './vendor/worker.min.js',

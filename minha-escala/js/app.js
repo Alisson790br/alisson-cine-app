@@ -7,25 +7,75 @@
   const KEY = 'minhaescala.v1';
 
   // ---------------- estado ----------------
-  let db = load();
+  let db;
   let tab = 'me';
   let ui = { todayDate: null, todayTeam: 'all', teamSel: null, calMonth: null };
   let imp = null; // importação em andamento
 
   const nativeStore = () => window.AndroidOCR && window.AndroidOCR.loadData;
+  const EMPTY = () => ({ teams: [], me: null, theme: 'system', savedAt: 0 });
+  // IndexedDB: grava de forma confirmada no disco (o localStorage do iPhone pode se perder ao fechar o app)
+  const idb = (() => {
+    let p = null;
+    const open = () => p || (p = new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open('minhaescala', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    }));
+    return {
+      get: () => open().then(d => new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get('db'); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); })),
+      set: v => open().then(d => new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, 'db'); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }))
+    };
+  })();
+  function parseDb(raw) { try { const d = typeof raw === 'string' ? JSON.parse(raw) : raw; if (d && d.teams) return d; } catch (e) {} return null; }
   function load() {
+    try { if (nativeStore()) return parseDb(window.AndroidOCR.loadData()) || EMPTY(); } catch (e) {}
+    try { return parseDb(localStorage.getItem(KEY)) || EMPTY(); } catch (e) { return EMPTY(); }
+  }
+  // na abertura: usa a cópia mais recente entre IndexedDB e localStorage
+  async function restore() {
+    if (nativeStore()) return;
     try {
-      const raw = nativeStore() ? window.AndroidOCR.loadData() : localStorage.getItem(KEY);
-      const d = JSON.parse(raw); if (d && d.teams) return d;
+      const fromIdb = parseDb(await idb.get());
+      if (fromIdb && (fromIdb.savedAt || 0) > (db.savedAt || 0)) { db = fromIdb; applyTheme(); render(); }
+      else if (db.teams.length && (!fromIdb || (db.savedAt || 0) > (fromIdb.savedAt || 0))) idb.set(JSON.stringify(db)).catch(() => {});
     } catch (e) {}
-    return { teams: [], me: null, theme: 'system' };
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   }
   function save() {
-    try {
-      const raw = JSON.stringify(db);
-      if (nativeStore()) window.AndroidOCR.saveData(raw); else localStorage.setItem(KEY, raw);
-    } catch (e) { toast('Não foi possível salvar'); }
+    db.savedAt = Date.now();
+    const raw = JSON.stringify(db);
+    let ok = false;
+    try { if (nativeStore()) { window.AndroidOCR.saveData(raw); return; } } catch (e) {}
+    try { localStorage.setItem(KEY, raw); ok = true; } catch (e) {}
+    idb.set(raw).then(() => {}, () => { if (!ok) toast('Não foi possível salvar'); });
   }
+  // salva também quando o app vai para segundo plano/fecha
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && db.teams.length) save(); });
+  window.addEventListener('pagehide', () => { if (db.teams.length) save(); });
+
+  // backup em arquivo
+  function exportBackup() {
+    const raw = JSON.stringify(db, null, 1);
+    const name = `minha-escala-backup-${todayISO()}.json`;
+    const file = new File([raw], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Backup Minha Escala' }).catch(() => {}); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function importBackup() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      const d = parseDb(await f.text());
+      if (!d) { toast('Arquivo de backup inválido'); return; }
+      db = d; save(); applyTheme(); go('me'); toast('Backup restaurado');
+    };
+    inp.click();
+  }
+
+  db = load();
 
   // ---------------- utilidades ----------------
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -303,12 +353,14 @@
         <div class="item"><div class="ic">${ICONS.moon}</div><div class="tx"><b>Tema</b><span>Aparência do app</span></div>
           <div class="seg">${[['system', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="theme" data-v="${k}">${l}</button>`).join('')}</div></div>
         <button class="item" data-act="pick"><div class="ic">${ICONS.cam}</div><div class="tx"><b>Importar nova escala</b><span>Atualiza as equipes com os novos dias</span></div>${ICONS.right}</button>
+        <button class="item" data-act="backup"><div class="ic">${ICONS.check}</div><div class="tx"><b>Fazer backup</b><span>Salva suas equipes num arquivo (Arquivos/WhatsApp/e-mail)</span></div>${ICONS.right}</button>
+        <button class="item" data-act="restore"><div class="ic">${ICONS.users}</div><div class="tx"><b>Restaurar backup</b><span>Recupera as equipes de um arquivo de backup</span></div>${ICONS.right}</button>
         <button class="item" data-act="wipe"><div class="ic" style="background:#fee2e2;color:#ef4444">${ICONS.trash}</div><div class="tx"><b>Apagar todos os dados</b><span>Remove equipes e nome fixado</span></div></button>
       </div>
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">Minha Escala · v1.1 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">Minha Escala · v1.2 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   // ---------------- eventos ----------------
@@ -342,7 +394,9 @@
       case 'trename': renameTeam(); break;
       case 'tdelete': deleteTeam(); break;
       case 'theme': db.theme = el.dataset.v; save(); applyTheme(); render(); break;
-      case 'wipe': confirmSheet('Apagar tudo?', 'Todas as equipes e o nome fixado serão removidos deste celular.', 'Apagar', () => { db = { teams: [], me: null, theme: db.theme }; save(); go('me'); }); break;
+      case 'backup': exportBackup(); break;
+      case 'restore': importBackup(); break;
+      case 'wipe': confirmSheet('Apagar tudo?', 'Todas as equipes e o nome fixado serão removidos deste celular.', 'Apagar', () => { db = Object.assign(EMPTY(), { theme: db.theme }); save(); go('me'); }); break;
       // revisão da importação
       case 'rcell': reviewCell(Number(el.dataset.r), el.dataset.d); break;
       case 'rdel': { const t = imp.results[imp.sel]; t.members.splice(Number(el.dataset.r), 1); renderImport(); break; }
@@ -597,4 +651,5 @@
   window.App = { onBack, receiveShared, _db: () => db, _set: d => { db = d; save(); render(); } };
   applyTheme();
   render(true);
+  restore();
 })();
