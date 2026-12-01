@@ -1,0 +1,15 @@
+{
+  "name": "Minha Escala",
+  "short_name": "Minha Escala",
+  "description": "Lê a foto da escala de trabalho e mostra seus dias de trabalho, folga e férias.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F5FB",
+  "theme_color": "#5B4CF0",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
