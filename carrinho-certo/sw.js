@@ -1,4 +1,4 @@
-const V = 'cc-2.3-1796087705';
+const V = 'cc-2.4-1796088300';
 const CORE = ['./', 'index.html', 'parser.js', 'web.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 const OCR = ['ocr/tesseract.min.js', 'ocr/worker.min.js', 'ocr/tesseract-core-simd-lstm.wasm.js', 'ocr/tesseract-core-lstm.wasm.js', 'ocr/por.traineddata.gz'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE).then(() => c.addAll(OCR).catch(() => {})))); self.skipWaiting(); });

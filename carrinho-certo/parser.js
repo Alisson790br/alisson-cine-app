@@ -18,18 +18,27 @@
 
   function prepare(lines) {
     lines = (lines || []).filter(l => l && l.t && l.t.trim())
-      .map(l => ({ x: 0, y: 0, w: 0, h: 10, ...l, s: fixDigits(strip(l.t)).trim() }));
+      .map(l => ({ x: 0, y: 0, w: 0, h: 10, ...l, s: fixDigits(strip(l.t))
+        .replace(/\b\d{1,2}\s*[\/.-]\s*\d{1,2}\s*[\/.-]\s*\d{2,4}\b,?/g, ' ')     // datas 30/11/2026
+        .replace(/\b\d{1,2}\s*:\s*\d{2}(\s*:\s*\d{2})?\b/g, ' ')                  // horas 22:22
+        .replace(/\b(19|20)\d{2}\s*,\s*(?=\d)/g, ' ')                                 // "2026, 22"
+        .replace(/\s+/g, ' ').trim() }));
     // Tudo abaixo de "Preco Ref. LT/KG" é preço de referência por kg/litro: corta.
     const ref = lines.find(l => /PRECO\s*REF|REF\.?\s*LT|LT\s*\/\s*KG/.test(l.s));
     if (ref) lines = lines.filter(l => l === ref || l.y < ref.y - (ref.h || 10) * 0.3 || l.x > ref.x + (ref.w || 100) * 2.2);
     return lines;
   }
 
+  // só aceita número como preço se a linha for só o preço, ou tiver R$ / rótulo de preço
+  const PURE = /^[^A-Z0-9]{0,3}(R\s?\$|RS|R5)?\s*\d{1,4}\s*[,.]\s*\d{2}[^A-Z0-9]{0,3}$/;
+  const PRICE_CTX = /R\s?\$|VAREJ|ATACAD|PASSA[I1]|CRED\b|CARTA[O0]|PRECO|POR\s*UNID|A UNIDADE|\bKG\b|OFERTA|PROMO/;
   function findPrices(lines) {
     const out = [];
     lines.forEach((l, i) => {
       const s = l.s;
       if (PACK.test(s)) return;
+      if (!PURE.test(s) && !PRICE_CTX.test(s)) return;
+      if (l.c != null && l.c < 50 && !PRICE_CTX.test(s)) return;   // leitura incerta sem contexto
       if (/\bPOR\s*(KG|L|LT|LITRO|100\s*G|M)\b.*\d|\/\s*(KG|L|LT|100G)\b.*\d/.test(s)) return;
       const re = /(R\$\s*)?(\d{1,4})\s*[,.]\s*(\d{2})(?!\d)|R\$\s*(\d{1,4})\s+(\d{2})(?!\d)/g;
       let m;
@@ -107,7 +116,14 @@
     const lines = prepare(input);
     const res = { name: '', varejo: 0, atac: 0, atMin: 0, cartao: 0, kg: false };
     if (!lines.length) return res;
-    const prices = findPrices(lines);
+    let prices = findPrices(lines);
+    // sem nenhum sinal de etiqueta (R$, VAREJO, PREÇO…) só aceita um preço grande e nítido
+    const hasCtx = lines.some(l => PRICE_CTX.test(l.s));
+    if (!hasCtx) {
+      const maxH = Math.max(0, ...lines.filter(l => l.c == null || l.c >= 60).map(l => l.h || 0));
+      prices = prices.filter(p => { const l = lines[p.line]; return PURE.test(l.s) && (l.c == null || l.c >= 85) && (p.h || 0) >= maxH * 0.6; });
+      if (prices.length > 1) prices = [];   // vários números soltos sem rótulo = não é etiqueta
+    }
 
     const keys = [];
     lines.forEach((l, i) => { for (const k of ['cartao', 'atac', 'varejo']) if (KW[k].test(l.s)) { keys.push({ k, i, x: l.x, y: l.y, w: l.w, h: l.h }); break; } });
@@ -147,7 +163,7 @@
     if (res.atac) res.atMin = findMinQty(lines) || 3;
 
     // vendido por quilo? (placa com KG perto do preço e sem "Preco Por Unidade")
-    if (!lines.some(l => /PRECO POR UNIDADE|A UNIDADE/.test(l.s))) {
+    if (res.varejo && !lines.some(l => /PRECO POR UNIDADE|A UNIDADE/.test(l.s))) {
       const big = [...prices].sort((a, b) => b.h - a.h)[0];
       res.kg = lines.some(l => /(^|\s|\/|\$)KG\b|\bQUILO|\bKILO/.test(l.s) && !/LT\/KG|REF|POR\s*KG.*\d/.test(l.s) &&
         (!big || Math.abs(l.y - big.y) < (big.h || 20) * 3));
@@ -155,7 +171,7 @@
 
     const anchorY = Math.min(Infinity, ...prices.map(p => p.y), ...keys.map(k => k.y),
       ...lines.filter(l => /PRECO POR UNIDADE/.test(l.s)).map(l => l.y));
-    res.name = nice(findName(lines, anchorY));
+    res.name = res.varejo ? nice(findName(lines, anchorY)) : '';
     return res;
   }
 

@@ -347,13 +347,14 @@ $('cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
  pendingTaken=Date.now();
  try{pendingBlob=await shrink(f)}catch(_){pendingBlob=f}
  pendingURL=URL.createObjectURL(pendingBlob);setShot(pendingURL);
- if(!(window.Android&&Android.hasOcr&&Android.hasOcr())){if(window.webOcr)webOcr(pendingBlob);else ocrMsg('')}
+ if(!(window.Android&&Android.hasOcr&&Android.hasOcr())){if(window.webOcr)webOcr(f);else ocrMsg('')}
 };
 // Leitura da etiqueta: o app Android lê a foto e chama estas funções
 window.onOcrStart=()=>{ocrMsg('busy','🔎 Lendo a etiqueta…')};
 window.onOcr=lines=>{
  let r;try{r=parseLabel(lines)}catch(e){r={}}
  const filled=[];
+ if(!r.varejo){ocrMsg('fail','Não encontrei uma etiqueta de preço nesta foto, então não preenchi nada. Tire a foto mais de perto, com a etiqueta reta e bem iluminada — ou digite os valores.');return}
  const put=(id,v,label)=>{if(!v)return;const el=$(id);if(el.value&&!el.classList.contains('auto'))return;el.value=v;el.classList.add('auto');filled.push(label)};
  put('fName',r.name,'nome');put('fVar',money(r.varejo),'varejo');put('fAt',money(r.atac),'atacado');
  put('fAtN',r.atac?String(r.atMin||''):'', 'qtd. atacado');put('fCard',money(r.cartao),'cartão');
