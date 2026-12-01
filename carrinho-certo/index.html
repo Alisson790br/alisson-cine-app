@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Carrinho Certo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carrinho">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#14211f;--mut:#61706d;--pri:#0f766e;--red:#c0392b;--line:#e3e8e6;--amb:#8a5a00;--ambbg:#fff3d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;box-shadow:0 2px 8px #0002}
+header .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tot{margin-top:6px;display:flex;align-items:flex-end;justify-content:space-between}
+.tot .v{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.tot .s{font-size:13px;opacity:.9;text-align:right;line-height:1.4}
+.bar{height:6px;background:#ffffff40;border-radius:4px;margin-top:8px;overflow:hidden;display:none}
+.bar i{display:block;height:100%;background:#fff;width:0}
+.bar.over i{background:#ffb4a8}
+.hbtn{background:#ffffff26;border:0;color:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
+.cardtog{margin-top:8px;display:inline-flex;align-items:center;gap:6px;background:#ffffff26;border:0;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600}
+.cardtog.on{background:#fff;color:var(--pri)}
+main{padding:12px 12px 130px}
+.empty{text-align:center;color:var(--mut);padding:40px 20px;font-size:15px;line-height:1.5}
+.item{background:var(--card);border-radius:14px;padding:10px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
+.item .top{display:flex;gap:12px;align-items:center}
+.item img,.ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:#e9eeec;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:22px}
+.item .info{flex:1;min-width:0}
+.item .n{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .d{color:var(--mut);font-size:13px;margin-top:2px}
+.item .p{font-weight:700;font-size:16px;white-space:nowrap;text-align:right}
+.item .p s{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.item .tip{margin-top:8px;font-size:12.5px;background:var(--ambbg);color:var(--amb);border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item .tip button{border:0;background:var(--amb);color:#fff;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.rule{display:inline-block;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:4px;background:#e3f2ef;color:var(--pri)}
+.rule.v{background:#eceff1;color:#555}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));background:var(--pri);color:#fff;border:0;border-radius:30px;padding:16px 26px;font-size:17px;font-weight:700;box-shadow:0 6px 18px #0f766e66;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.fab2{position:fixed;right:14px;bottom:max(84px,calc(env(safe-area-inset-bottom) + 70px));background:#fff;color:var(--pri);border:2px solid var(--pri);border-radius:30px;padding:10px 16px;font-size:15px;font-weight:700;box-shadow:0 4px 12px #0002}
+.sheet{position:fixed;inset:0;background:#0007;z-index:20;display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.panel{background:#fff;width:100%;max-height:95vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.panel h2{margin:0 0 10px;font-size:18px}
+.shot{width:100%;aspect-ratio:4/3;border-radius:14px;background:#e9eeec;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--pri);font-weight:600;border:2px dashed #b9cbc7;overflow:hidden;position:relative}
+.shot img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.shot .big{font-size:40px}
+.ocr{margin-top:8px;font-size:13px;border-radius:10px;padding:8px 10px;display:none}
+.ocr.on{display:block}
+.ocr.busy{background:#eef6f4;color:var(--pri)}
+.ocr.done{background:var(--ambbg);color:var(--amb)}
+.ocr.fail{background:#fdecea;color:var(--red)}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[inputmode]{width:100%;font-size:18px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fafcfb;color:var(--ink)}
+input.auto{background:#fffaf0;border-color:#f0d9a8}
+.two{display:flex;gap:10px}.two>div{flex:1;min-width:0}
+.pricebox{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:10px}
+.pricebox .t{font-size:12px;font-weight:700;color:var(--mut);margin-top:8px;text-transform:uppercase;letter-spacing:.4px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:24px;flex:none}
+.qty input{text-align:center;font-weight:700}
+.sub{margin-top:12px;background:#eef6f4;border-radius:12px;padding:12px}
+.sub .l{display:flex;justify-content:space-between;font-weight:700;font-size:17px}
+.sub .m{font-size:13px;color:var(--mut);margin-top:4px}
+.sub .w{font-size:13px;color:var(--amb);margin-top:4px;font-weight:600}
+details{margin-top:10px}summary{font-size:14px;color:var(--pri);font-weight:600;padding:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 12px;font-size:14px;color:var(--ink)}
+.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.dbox{display:none}.dbox.on{display:block}
+.hint{font-size:12px;color:var(--mut);margin-top:4px}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;background:var(--pri);color:#fff}
+.btn.sec{background:#e9eeec;color:var(--ink)}
+.btn.del{background:#fdecea;color:var(--red)}
+.viewer{position:fixed;inset:0;background:#000;z-index:30;display:none;flex-direction:column}
+.viewer.on{display:flex}
+.viewer .imgwrap{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;min-height:0}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom}
+.viewer .cap{color:#fff;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#111;font-size:14px;line-height:1.5}
+.viewer .cap b{font-size:20px}
+.viewer .x{position:absolute;top:12px;right:12px;background:#fff3;color:#fff;border:0;border-radius:20px;width:42px;height:42px;font-size:20px;z-index:2}
+.menu a{display:block;padding:14px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:16px}
+.hist{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line)}
+.hist .d{color:var(--mut);font-size:13px}
+.ck{padding:10px 0;border-bottom:1px solid var(--line)}
+.ck .r1{display:flex;gap:10px;align-items:center}
+.ck input[type=checkbox]{width:26px;height:26px;accent-color:var(--pri);flex:none}
+.ck img,.ck .ph{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none}
+.ck .info{flex:1;min-width:0}.ck .n{font-weight:600;font-size:14px}.ck .d{font-size:12px;color:var(--mut);line-height:1.45}
+.ck .amt{text-align:right;font-weight:700;white-space:nowrap}
+.ck .div{margin:6px 0 0 36px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ck .div button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;color:var(--ink)}
+.ck .bad{color:var(--red);font-weight:700}
+.ck.ok .r1{opacity:.55}
+.sumbox{background:#eef6f4;border-radius:12px;padding:12px;margin-top:12px}
+.sumbox div{display:flex;justify-content:space-between;padding:3px 0;font-size:14.5px}
+.sumbox .grand{font-size:22px;font-weight:800;border-top:1px solid #cfe2de;margin-top:6px;padding-top:8px}
+.sumbox .redl{color:var(--red);font-weight:700}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#14211f;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:40;opacity:0;transition:.25s;pointer-events:none;max-width:90%;text-align:center}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1 id="title">🛒 Carrinho Certo</h1>
+    <div style="display:flex;gap:6px;flex:none">
+      <button class="hbtn" id="bHist">Histórico</button>
+      <button class="hbtn" id="bMenu">⋮</button>
+    </div>
+  </div>
+  <div class="tot">
+    <div><div style="font-size:13px;opacity:.85" id="lblTot">Total da compra</div><div class="v" id="total">R$ 0,00</div></div>
+    <div class="s"><div id="count">0 itens</div><div id="saveTxt"></div><div id="budgetTxt"></div></div>
+  </div>
+  <div class="bar" id="bar"><i></i></div>
+  <button class="cardtog" id="bCard">💳 Vou pagar com cartão Passaí: NÃO</button>
+</header>
+
+<main id="list"></main>
+<button class="fab2" id="bCheck">🧾 Conferir total</button>
+<button class="fab" id="bAdd"><span style="font-size:22px">📷</span> Fotografar etiqueta</button>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+
+<!-- Item editor -->
+<div class="sheet" id="edit"><div class="panel">
+  <h2 id="eTitle">Novo item</h2>
+  <div class="shot" id="shot"><span class="big">📷</span>Foto do produto com a etiqueta de preço</div>
+  <div class="ocr" id="ocrMsg"></div>
+
+  <label>Nome do produto</label>
+  <input type="text" id="fName" placeholder="Ex.: Arroz Tio João 5kg" autocomplete="off">
+
+  <label id="qLbl">Quantidade no carrinho</label>
+  <div class="qty"><button id="qm">−</button><input id="fQty" inputmode="decimal" value="1"><button id="qp">+</button></div>
+  <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:10px"><input type="checkbox" id="fKg" style="width:22px;height:22px;accent-color:var(--pri)"> Vendido por quilo (digite o peso da balança)</label>
+
+  <div class="pricebox">
+    <div class="t">Preços da etiqueta</div>
+    <label id="vLbl">Varejo (1 unidade) R$</label>
+    <input id="fVar" inputmode="decimal" placeholder="0,00">
+    <div class="two">
+      <div><label>Atacado R$</label><input id="fAt" inputmode="decimal" placeholder="—"></div>
+      <div><label>A partir de (un.)</label><input id="fAtN" inputmode="numeric" placeholder="3"></div>
+    </div>
+    <label>Cartão Passaí R$</label>
+    <input id="fCard" inputmode="decimal" placeholder="—">
+  </div>
+
+  <details id="moreD"><summary>+ Outra promoção (de/por, % OFF, leve X pague Y)</summary>
+    <div class="chips" id="dChips">
+      <button data-t="none" class="on">Nenhuma</button>
+      <button data-t="promo">De/Por</button>
+      <button data-t="pct">% OFF</button>
+      <button data-t="leve">Leve X pague Y</button>
+    </div>
+    <div class="dbox" data-t="promo"><label>Preço promocional por unidade (R$)</label><input id="dPromo" inputmode="decimal" placeholder="Ex.: 7,99"></div>
+    <div class="dbox" data-t="pct"><label>Desconto (%)</label><input id="dPct" inputmode="decimal" placeholder="Ex.: 20"></div>
+    <div class="dbox" data-t="leve"><div class="two"><div><label>Leve</label><input id="dLeve" inputmode="numeric" placeholder="3"></div><div><label>Pague</label><input id="dPague" inputmode="numeric" placeholder="2"></div></div></div>
+  </details>
+
+  <div class="sub">
+    <div class="l"><span>Subtotal</span><span id="fSub">R$ 0,00</span></div>
+    <div class="m" id="fHow"></div>
+    <div class="w" id="fTip"></div>
+  </div>
+  <div class="btns">
+    <button class="btn del" id="bDel" style="display:none">Excluir</button>
+    <button class="btn sec" id="bCancel">Cancelar</button>
+    <button class="btn" id="bSave">Salvar</button>
+  </div>
+</div></div>
+
+<!-- Menu -->
+<div class="sheet" id="menu"><div class="panel menu">
+  <h2>Opções</h2>
+  <a href="#" id="mBudget">💰 Definir orçamento da compra</a>
+  <a href="#" id="mRename">✏️ Nome / loja desta compra</a>
+  <a href="#" id="mShare">📤 Compartilhar lista detalhada</a>
+  <a href="#" id="mFinish">✅ Finalizar compra e começar nova</a>
+  <a href="#" id="mUpd">🔄 Verificar atualização <span id="verTxt" style="color:var(--mut);font-size:13px"></span></a>
+  <a href="#" id="mClose">Fechar</a>
+</div></div>
+
+<!-- Check-out review -->
+<div class="sheet" id="checkS"><div class="panel">
+  <h2>🧾 Conferir antes de pagar</h2>
+  <div class="hint">Marque cada item conforme passa no caixa. Se o caixa cobrar diferente, toque em <b>Cobrou diferente</b> e mostre a foto da etiqueta.</div>
+  <div id="checkList"></div>
+  <div class="sumbox" id="sumBox"></div>
+  <div class="btns"><button class="btn sec" id="cShare">Compartilhar</button><button class="btn" id="cClose">Fechar</button></div>
+</div></div>
+
+<!-- Update -->
+<div class="sheet" id="updS"><div class="panel">
+  <h2>🎉 Nova versão disponível</h2>
+  <div id="updInfo" style="font-size:15px;line-height:1.5"></div>
+  <div class="hint" style="margin-top:8px">Suas compras e fotos continuam salvas depois da atualização.</div>
+  <div class="bar" id="updBar" style="display:none;background:#e3e8e6;height:10px;margin-top:14px"><i style="background:var(--pri)"></i></div>
+  <div class="hint" id="updMsg"></div>
+  <div class="btns" id="updBtns"><button class="btn sec" id="updLater">Depois</button><button class="btn" id="updGo">Atualizar agora</button></div>
+</div></div>
+
+<!-- History -->
+<div class="sheet" id="histS"><div class="panel">
+  <h2>Compras anteriores</h2>
+  <div id="histList"></div>
+  <div class="btns"><button class="btn sec" id="hClose">Fechar</button></div>
+</div></div>
+
+<div class="viewer" id="viewer">
+  <button class="x" id="vClose">✕</button>
+  <div class="imgwrap"><img id="vImg" alt=""></div>
+  <div class="cap" id="vCap"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="parser.js"></script>
+<script>if(!window.Android)document.write('<script src="ocr/tesseract.min.js"><\/script>')</script>
+<script src="web.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const r2=v=>Math.round(v*100)/100;
+const fmt=v=>'R$ '+r2(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=s=>{s=String(s==null?'':s).trim().replace(/[^\d,.-]/g,'');if(s.includes(',')){s=s.replace(/\./g,'').replace(',','.')}const n=parseFloat(s);return isNaN(n)?0:n};
+const br=v=>v?String(r2(v)).replace('.',','):'';
+const money=v=>v?r2(v).toFixed(2).replace('.',','):'';
+const qtxt=q=>String(q).replace('.',',');
+const qu=it=>it&&it.kg?qtxt(it.qty)+' kg':qtxt(it.qty);
+const per=it=>it&&it.kg?'/kg':'';
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
+
+/* ---------- storage (IndexedDB) ---------- */
+let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('carrinho-certo',1);
+ r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('trips',{keyPath:'id'});d.createObjectStore('photos')};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+const tx=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const putTrip=t=>req(tx('trips','readwrite').put(t));
+const allTrips=()=>req(tx('trips').getAll());
+const putPhoto=(k,b)=>req(tx('photos','readwrite').put(b,k));
+const getPhoto=k=>req(tx('photos').get(k));
+const delPhoto=k=>req(tx('photos','readwrite').delete(k));
+
+let trip, viewingOld=null, urlCache={};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const newTrip=()=>({id:uid(),created:Date.now(),name:'',budget:0,card:false,items:[],done:false});
+async function photoURL(k){if(!k)return null;if(urlCache[k])return urlCache[k];const b=await getPhoto(k);if(!b)return null;return urlCache[k]=URL.createObjectURL(b)}
+
+/* ---------- pricing ---------- */
+// item: {name, qty, varejo, atac, atMin, cartao, disc:{t,promo,pct,leve,pague}}
+function norm(it){if(it.varejo==null&&it.price!=null)it.varejo=it.price;return it}
+function priceOf(it,card){norm(it);const q=it.qty||0,v=it.varejo||0;
+ const opts=[{u:v,rule:'Varejo',total:v*q}];
+ if(it.atac>0&&q>=(it.atMin||1))opts.push({u:it.atac,rule:'Atacado',total:it.atac*q});
+ if(card&&it.cartao>0)opts.push({u:it.cartao,rule:'Cartão',total:it.cartao*q});
+ const d=it.disc||{};
+ if(d.t==='promo'&&d.promo>0)opts.push({u:d.promo,rule:'Promo',total:d.promo*q});
+ if(d.t==='pct'&&d.pct>0)opts.push({u:v*(1-Math.min(d.pct,100)/100),rule:d.pct+'% OFF',total:v*q*(1-Math.min(d.pct,100)/100)});
+ if(d.t==='leve'&&d.leve>0&&d.pague>=0&&d.pague<d.leve){const g=Math.floor(q/d.leve);const t=(g*d.pague+(q-g*d.leve))*v;opts.push({u:q?t/q:v,rule:`Leve ${d.leve} pague ${d.pague}`,total:t})}
+ let best=opts[0];for(const o of opts)if(r2(o.total)<r2(best.total))best=o;
+ const gross=r2(v*q),total=r2(best.total);
+ let tip='';
+ if(it.atac>0&&q<(it.atMin||1)&&it.atac<best.u){const need=it.atMin-q;const newTot=r2(it.atac*it.atMin);
+  tip=`Leve ${qtxt(need)} a mais e pague ${fmt(it.atac)} cada (${it.atMin} por ${fmt(newTot)})`;}
+ return{unit:r2(best.u),rule:best.rule,total,gross,save:r2(gross-total),tip,need:it.atac>0&&q<it.atMin?it.atMin-q:0}}
+const cur=()=>viewingOld||trip;
+const sum=t=>r2(t.items.reduce((a,i)=>a+priceOf(i,t.card).total,0));
+const sumGross=t=>r2(t.items.reduce((a,i)=>a+priceOf(i,t.card).gross,0));
+const dateStr=ts=>new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function priceLine(it){const p=[];if(it.varejo)p.push('Varejo '+fmt(it.varejo));if(it.atac)p.push('Atacado '+fmt(it.atac)+' ('+(it.atMin||'?')+'+ un.)');if(it.cartao)p.push('Cartão '+fmt(it.cartao));return p.join(' · ')}
+
+/* ---------- render ---------- */
+async function render(){
+ const t=cur(),total=sum(t),save=r2(sumGross(t)-total);
+ $('total').textContent=fmt(total);
+ const n=t.items.reduce((a,i)=>a+(i.kg?1:(i.qty||0)),0);
+ $('count').textContent=qtxt(r2(n))+(n==1?' unidade':' unidades')+' · '+t.items.length+(t.items.length==1?' produto':' produtos');
+ $('saveTxt').textContent=save>0?'Economia '+fmt(save):'';
+ $('title').textContent=(viewingOld?'📁 ':'🛒 ')+(t.name||(viewingOld?dateStr(t.created):'Carrinho Certo'));
+ $('lblTot').textContent=viewingOld?'Compra finalizada':'Total da compra';
+ const bc=$('bCard');bc.classList.toggle('on',!!t.card);bc.textContent='💳 Vou pagar com cartão Passaí: '+(t.card?'SIM':'NÃO');
+ const bar=$('bar');
+ if(t.budget>0){const left=t.budget-total;bar.style.display='block';bar.classList.toggle('over',left<0);
+  bar.firstElementChild.style.width=Math.min(100,total/t.budget*100)+'%';
+  $('budgetTxt').textContent=left>=0?'Sobram '+fmt(left):'Passou '+fmt(-left);}
+ else{bar.style.display='none';$('budgetTxt').textContent=''}
+ $('bAdd').style.display=viewingOld?'none':'flex';
+ $('bCheck').style.display=t.items.length?'block':'none';
+ const L=$('list');
+ if(!t.items.length){L.innerHTML='<div class="empty">Nenhum item ainda.<br><br>Toque em <b>Fotografar etiqueta</b> e enquadre o produto <b>com a etiqueta de preço</b> bem visível. O app lê o nome e os preços (varejo, atacado e cartão) — você só confere e ajusta a quantidade.<br><br>As fotos ficam guardadas para mostrar no caixa se algum valor vier diferente.</div>';return}
+ L.innerHTML='';
+ for(const it of [...t.items].reverse()){
+  const p=priceOf(it,t.card),url=await photoURL(it.photo);
+  const d=document.createElement('div');d.className='item';
+  d.innerHTML=`<div class="top">${url?`<img src="${url}">`:'<div class="ph">🛍️</div>'}
+   <div class="info"><div class="n">${esc(it.name||'Sem nome')}</div>
+   <div class="d">${qu(it)} × ${fmt(p.unit)}${per(it)}<span class="rule ${p.rule==='Varejo'?'v':''}">${esc(p.rule)}</span></div></div>
+   <div class="p">${p.save>0?'<s>'+fmt(p.gross)+'</s>':''}${fmt(p.total)}</div></div>`+
+   (p.tip&&!viewingOld?`<div class="tip"><span>💡 ${esc(p.tip)}</span><button>+${qtxt(p.need)}</button></div>`:'');
+  const im=d.querySelector('img');if(im)im.onclick=e=>{e.stopPropagation();view(it,url,t)};
+  const tb=d.querySelector('.tip button');if(tb)tb.onclick=async e=>{e.stopPropagation();it.qty=r2(it.qty+p.need);await putTrip(trip);render();toast('Agora pagando preço de atacado')};
+  d.onclick=()=>viewingOld?(url&&view(it,url,t)):openEdit(it);
+  L.appendChild(d);
+ }
+}
+
+function view(it,url,t){const p=priceOf(it,(t||cur()).card);$('vImg').src=url;
+ $('vCap').innerHTML=`<div>${esc(it.name||'')}</div><div style="opacity:.8">${esc(priceLine(it))}</div><b>${qu(it)} × ${fmt(p.unit)}${per(it)} (${esc(p.rule)}) = ${fmt(p.total)}</b>${it.taken?`<div style="opacity:.6;font-size:12px">Foto tirada em ${dateStr(it.taken)}</div>`:''}`;
+ $('viewer').classList.add('on')}
+$('vClose').onclick=()=>$('viewer').classList.remove('on');
+
+/* ---------- editor ---------- */
+let editing=null,pendingBlob=null,pendingURL=null,pendingTaken=0,discT='none',ocrSeq=0;
+const F=['fName','fVar','fAt','fAtN','fCard'];
+function setDisc(t){discT=t;document.querySelectorAll('#dChips button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ document.querySelectorAll('.dbox').forEach(b=>b.classList.toggle('on',b.dataset.t===t));updSub()}
+document.querySelectorAll('#dChips button').forEach(b=>b.onclick=()=>setDisc(b.dataset.t));
+function ocrMsg(cls,txt){const e=$('ocrMsg');e.className='ocr'+(cls?' on '+cls:'');e.innerHTML=txt||''}
+function openEdit(it){
+ editing=it||null;pendingBlob=null;pendingURL=null;pendingTaken=0;ocrSeq++;
+ $('eTitle').textContent=it?'Editar item':'Novo item';
+ norm(it||{});
+ $('fName').value=it?it.name||'':'';$('fVar').value=it?money(it.varejo):'';$('fAt').value=it?money(it.atac):'';
+ $('fAtN').value=it&&it.atMin?it.atMin:'';$('fKg').checked=!!(it&&it.kg);kgUI();$('fCard').value=it?money(it.cartao):'';$('fQty').value=it?qtxt(it.qty):'1';
+ F.forEach(i=>$(i).classList.remove('auto'));
+ const d=(it&&it.disc)||{t:'none'};$('dPromo').value=money(d.promo);$('dPct').value=br(d.pct);$('dLeve').value=br(d.leve);$('dPague').value=br(d.pague);
+ $('moreD').open=d.t&&d.t!=='none';setDisc(d.t||'none');
+ $('bDel').style.display=it?'block':'none';
+ ocrMsg('');setShot(null);
+ if(it&&it.photo)photoURL(it.photo).then(u=>u&&setShot(u));
+ updSub();$('edit').classList.add('on');
+ if(!it)$('cam').click();
+}
+function setShot(url){const s=$('shot');s.querySelector('img')?.remove();if(url){const i=new Image();i.src=url;s.appendChild(i)}}
+$('shot').onclick=()=>$('cam').click();
+$('cam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ pendingTaken=Date.now();
+ try{pendingBlob=await shrink(f)}catch(_){pendingBlob=f}
+ pendingURL=URL.createObjectURL(pendingBlob);setShot(pendingURL);
+ if(!(window.Android&&Android.hasOcr&&Android.hasOcr())){if(window.webOcr)webOcr(pendingBlob);else ocrMsg('')}
+};
+// Leitura da etiqueta: o app Android lê a foto e chama estas funções
+window.onOcrStart=()=>{ocrMsg('busy','🔎 Lendo a etiqueta…')};
+window.onOcr=lines=>{
+ let r;try{r=parseLabel(lines)}catch(e){r={}}
+ const filled=[];
+ const put=(id,v,label)=>{if(!v)return;const el=$(id);if(el.value&&!el.classList.contains('auto'))return;el.value=v;el.classList.add('auto');filled.push(label)};
+ put('fName',r.name,'nome');put('fVar',money(r.varejo),'varejo');put('fAt',money(r.atac),'atacado');
+ put('fAtN',r.atac?String(r.atMin||''):'', 'qtd. atacado');put('fCard',money(r.cartao),'cartão');
+ if(r.kg&&!$('fKg').checked){$('fKg').checked=true;kgUI();if($('fQty').value==='1')$('fQty').value='';filled.push('preço por kg');setTimeout(()=>$('fQty').focus(),300)}
+ updSub();
+ if(!r.varejo){ocrMsg('fail','Não consegui ler o preço nesta foto. Digite os valores ou tire outra foto mais de perto, com a etiqueta reta e bem iluminada.')}
+ else ocrMsg('done','✨ Preenchido pela foto: <b>'+filled.join(', ')+'</b>. Confira os campos destacados.');
+ if(!$('fName').value&&!r.kg)setTimeout(()=>$('fName').focus(),200);
+};
+window.onOcrFail=()=>ocrMsg('fail','Não consegui ler a etiqueta. Digite os valores manualmente.');
+F.forEach(i=>$(i).addEventListener('input',()=>$(i).classList.remove('auto')));
+
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const M=1800;let w=img.width,h=img.height;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);
+ const stamp=dateStr(Date.now());const fs=Math.max(14,Math.round(w/34));ctx.font=fs+'px sans-serif';const tw=ctx.measureText(stamp).width;
+ ctx.fillStyle='#0009';ctx.fillRect(w-tw-24,h-fs-24,tw+16,fs+16);ctx.fillStyle='#fff';ctx.fillText(stamp,w-tw-16,h-16);
+ c.toBlob(b=>b?res(b):rej(),'image/jpeg',.85);URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+
+function readForm(){return{name:$('fName').value.trim(),qty:num($('fQty').value)||0,varejo:num($('fVar').value),atac:num($('fAt').value),
+ atMin:Math.floor(num($('fAtN').value))||(num($('fAt').value)?3:0),cartao:num($('fCard').value),kg:$('fKg').checked,
+ disc:{t:discT,promo:num($('dPromo').value),pct:num($('dPct').value),leve:Math.floor(num($('dLeve').value)),pague:Math.floor(num($('dPague').value))}}}
+function kgUI(){const k=$('fKg').checked;$('qLbl').textContent=k?'Peso (kg) — veja na etiqueta da balança':'Quantidade no carrinho';$('vLbl').textContent=k?'Preço por kg R$':'Varejo (1 unidade) R$'}
+$('fKg').onchange=()=>{kgUI();if($('fKg').checked&&$('fQty').value==='1'){$('fQty').value='';$('fQty').focus()}updSub()};
+function updSub(){const f=readForm(),p=priceOf(f,trip&&trip.card);
+ $('fSub').textContent=fmt(p.total);
+ $('fHow').textContent=f.varejo?`${qu(f)} × ${fmt(p.unit)}${per(f)} (${p.rule})`+(p.save>0?` — economia de ${fmt(p.save)} sobre o varejo`:''):'';
+ let tip=p.tip?'💡 '+p.tip:'';
+ if(!trip?.card&&f.cartao>0&&f.cartao<p.unit)tip+=(tip?'\n':'')+'💳 Com cartão Passaí sairia '+fmt(f.cartao*f.qty);
+ $('fTip').textContent=tip;$('fTip').style.whiteSpace='pre-line'}
+['fVar','fAt','fAtN','fCard','fQty','dPromo','dPct','dLeve','dPague'].forEach(i=>$(i).addEventListener('input',updSub));
+$('qm').onclick=()=>{let q=num($('fQty').value);if($('fKg').checked)q=Math.max(0.1,r2(q-0.1));else q=Number.isInteger(q)?Math.max(1,q-1):Math.max(1,Math.floor(q));$('fQty').value=qtxt(Math.round(q*1000)/1000);updSub()};
+$('qp').onclick=()=>{let q=num($('fQty').value);q=$('fKg').checked?r2(q+0.1):Math.floor(q)+1;$('fQty').value=qtxt(Math.round(q*1000)/1000);updSub()};
+$('bCancel').onclick=()=>$('edit').classList.remove('on');
+$('fName').onkeydown=e=>{if(e.key==='Enter')$('fVar').focus()};
+$('bSave').onclick=async()=>{
+ const f=readForm();
+ if(f.varejo<=0){toast('Digite o preço de varejo');$('fVar').focus();return}
+ if(f.qty<=0){toast('Quantidade inválida');return}
+ if(f.atac&&f.atac>=f.varejo)f.atac=0;
+ if(f.cartao&&f.cartao>=f.varejo)f.cartao=0;
+ if(!f.atac)f.atMin=0;
+ let it=editing;
+ if(!it){it={id:uid(),added:Date.now()};trip.items.push(it)}
+ Object.assign(it,f);delete it.price;if(it.disc.t==='none')delete it.disc;
+ if(pendingBlob){if(it.photo){await delPhoto(it.photo);delete urlCache[it.photo]}it.photo='p_'+uid();it.taken=pendingTaken;await putPhoto(it.photo,pendingBlob);urlCache[it.photo]=pendingURL;
+  if(window.Android&&Android.savePhoto){try{const fr=new FileReader();fr.onload=()=>Android.savePhoto(fr.result.split(',')[1],'carrinho_'+it.photo+'.jpg');fr.readAsDataURL(pendingBlob)}catch(_){}}}
+ await putTrip(trip);$('edit').classList.remove('on');render();toast('Item salvo ✓  Total: '+fmt(sum(trip)))};
+$('bDel').onclick=async()=>{if(!editing||!confirm('Excluir este item?'))return;
+ trip.items=trip.items.filter(i=>i!==editing);if(editing.photo)await delPhoto(editing.photo);
+ await putTrip(trip);$('edit').classList.remove('on');render()};
+$('bAdd').onclick=()=>openEdit(null);
+$('bCard').onclick=async()=>{const t=cur();t.card=!t.card;await putTrip(t);render();toast(t.card?'Aplicando preços do cartão Passaí':'Sem preço de cartão')};
+
+/* ---------- menu ---------- */
+const sheet=(id,on)=>$(id).classList.toggle('on',on);
+$('bMenu').onclick=()=>{if(viewingOld){viewingOld=null;render();return}sheet('menu',true)};
+$('mClose').onclick=e=>{e.preventDefault();sheet('menu',false)};
+['menu','edit','histS','checkS'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)sheet(id,false)}));
+$('mBudget').onclick=async e=>{e.preventDefault();const v=prompt('Quanto você pretende gastar? (deixe vazio para tirar)',trip.budget?br(trip.budget):'');if(v===null)return;trip.budget=num(v);await putTrip(trip);sheet('menu',false);render()};
+$('mRename').onclick=async e=>{e.preventDefault();const v=prompt('Nome da compra (ex.: Assaí — compra do mês)',trip.name);if(v===null)return;trip.name=v.trim();await putTrip(trip);sheet('menu',false);render()};
+
+function summary(t){const W=s=>s;let s=`🛒 ${t.name||'Compra'}\n📅 ${dateStr(t.created)}${t.card?'\n💳 Pagamento com cartão Passaí':''}\n\n`;
+ t.items.forEach((i,k)=>{const p=priceOf(i,t.card);
+  s+=`${k+1}. ${i.name||'Item'}\n   ${qu(i)} × ${fmt(p.unit)}${per(i)} (${p.rule}) = ${fmt(p.total)}${p.save>0?`  (economia ${fmt(p.save)})`:''}\n`;
+  if(i.charged!=null&&r2(i.charged)!==p.total)s+=`   ⚠️ Cobrado no caixa: ${fmt(i.charged)} (diferença ${fmt(i.charged-p.total)})\n`});
+ const g=sumGross(t),tot=sum(t);
+ s+=`\nProdutos: ${t.items.length} · Unidades: ${qtxt(r2(t.items.reduce((a,i)=>a+(i.kg?1:i.qty),0)))}\nValor no varejo: ${fmt(g)}\nDescontos (atacado/cartão/promo): -${fmt(g-tot)}\nTOTAL: ${fmt(tot)}`;
+ const dv=divergence(t);if(dv.n)s+=`\n⚠️ Divergências no caixa: ${dv.n} item(ns), ${fmt(dv.diff)} a mais`;
+ return s}
+async function share(t){const s=summary(t);
+ if(window.Android&&Android.shareText){Android.shareText(s);return}
+ if(navigator.share){try{await navigator.share({text:s})}catch(_){}}else{try{await navigator.clipboard.writeText(s);toast('Lista copiada')}catch(_){alert(s)}}}
+$('mShare').onclick=e=>{e.preventDefault();sheet('menu',false);share(trip)};
+$('mFinish').onclick=async e=>{e.preventDefault();if(!trip.items.length){toast('A compra está vazia');return}
+ if(!confirm('Finalizar esta compra? Ela vai para o Histórico com todas as fotos.'))return;
+ trip.done=true;trip.finished=Date.now();await putTrip(trip);trip=newTrip();await putTrip(trip);sheet('menu',false);render();toast('Compra salva no histórico')};
+
+/* ---------- check-out review ---------- */
+function divergence(t){let n=0,diff=0;for(const i of t.items){if(i.charged==null)continue;const d=r2(i.charged-priceOf(i,t.card).total);if(d!==0){n++;diff+=d}}return{n,diff:r2(diff)}}
+async function openCheck(){const t=cur();if(!t.items.length){toast('A compra está vazia');return}
+ const L=$('checkList');L.innerHTML='';
+ for(const it of t.items){const p=priceOf(it,t.card),url=await photoURL(it.photo);const r=document.createElement('div');r.className='ck'+(it.ok?' ok':'');
+  const bad=it.charged!=null&&r2(it.charged)!==p.total;
+  r.innerHTML=`<div class="r1"><input type="checkbox" ${it.ok?'checked':''}>${url?`<img src="${url}">`:'<div class="ph">🛍️</div>'}
+   <div class="info"><div class="n">${esc(it.name||'Sem nome')}</div><div class="d">${qu(it)} × ${fmt(p.unit)}${per(it)} <span class="rule ${p.rule==='Varejo'?'v':''}">${esc(p.rule)}</span><br>${esc(priceLine(it))}</div></div>
+   <div class="amt">${fmt(p.total)}</div></div>
+   <div class="div">${bad?`<span class="bad">Cobrado ${fmt(it.charged)} (${it.charged>p.total?'+':''}${fmt(it.charged-p.total)})</span>`:''}<button class="cd">${bad?'Alterar valor cobrado':'Cobrou diferente?'}</button>${url?'<button class="sf">📷 Mostrar etiqueta</button>':''}${it.charged!=null?'<button class="ca">Limpar</button>':''}</div>`;
+  const cb=r.querySelector('input');cb.onchange=async()=>{it.ok=cb.checked;r.classList.toggle('ok',cb.checked);await putTrip(t);sumBox(t)};
+  const im=r.querySelector('img');if(im)im.onclick=()=>view(it,url,t);
+  const sf=r.querySelector('.sf');if(sf)sf.onclick=()=>view(it,url,t);
+  r.querySelector('.cd').onclick=async()=>{const v=prompt(`Quanto o caixa cobrou no total por "${it.name||'item'}"?\n(Pela etiqueta: ${fmt(p.total)})`,it.charged!=null?money(it.charged):'');if(v===null||v.trim()==='')return;it.charged=num(v);await putTrip(t);openCheck()};
+  const ca=r.querySelector('.ca');if(ca)ca.onclick=async()=>{delete it.charged;await putTrip(t);openCheck()};
+  L.appendChild(r)}
+ sumBox(t);sheet('checkS',true)}
+function sumBox(t){const g=sumGross(t),tot=sum(t),un=r2(t.items.reduce((a,i)=>a+(i.kg?1:i.qty),0)),okN=t.items.filter(i=>i.ok).length,dv=divergence(t);
+ let h=`<div><span>Produtos conferidos</span><span>${okN} de ${t.items.length}</span></div>
+  <div><span>Unidades</span><span>${qtxt(un)}</span></div>
+  <div><span>Valor no varejo</span><span>${fmt(g)}</span></div>
+  <div style="color:var(--pri)"><span>Descontos (atacado/cartão/promo)</span><span>- ${fmt(g-tot)}</span></div>
+  <div class="grand"><span>Total a pagar</span><span>${fmt(tot)}</span></div>`;
+ if(dv.n)h+=`<div class="redl"><span>⚠️ Cobrado a ${dv.diff>0?'mais':'menos'} (${dv.n})</span><span>${fmt(Math.abs(dv.diff))}</span></div>`;
+ if(t.budget>0)h+=`<div class="hint" style="display:block">${t.budget>=tot?'Dentro do orçamento — sobram '+fmt(t.budget-tot):'Acima do orçamento em '+fmt(tot-t.budget)}</div>`;
+ $('sumBox').innerHTML=h}
+$('bCheck').onclick=openCheck;
+$('cClose').onclick=()=>{sheet('checkS',false);render()};
+$('cShare').onclick=()=>share(cur());
+
+/* ---------- history ---------- */
+$('bHist').onclick=async()=>{const all=(await allTrips()).filter(t=>t.done).sort((a,b)=>b.created-a.created);
+ const H=$('histList');H.innerHTML=all.length?'':'<div class="empty" style="padding:20px">Nenhuma compra finalizada ainda.</div>';
+ for(const t of all){const d=document.createElement('div');d.className='hist';
+  d.innerHTML=`<div><div style="font-weight:600">${esc(t.name||'Compra')}</div><div class="d">${dateStr(t.created)} · ${t.items.length} produtos</div></div><div style="text-align:right"><b>${fmt(sum(t))}</b><div><a href="#" class="sh" style="font-size:13px;color:var(--pri)">compartilhar</a> · <a href="#" class="rm" style="font-size:13px;color:var(--red)">apagar</a></div></div>`;
+  d.onclick=()=>{viewingOld=t;sheet('histS',false);render();toast('Toque em ⋮ para voltar à compra atual')};
+  d.querySelector('.sh').onclick=e=>{e.preventDefault();e.stopPropagation();share(t)};
+  d.querySelector('.rm').onclick=async e=>{e.preventDefault();e.stopPropagation();if(!confirm('Apagar esta compra e suas fotos?'))return;
+   for(const i of t.items)if(i.photo)await delPhoto(i.photo);await req(tx('trips','readwrite').delete(t.id));d.remove()};
+  H.appendChild(d)}
+ sheet('histS',true)};
+$('hClose').onclick=()=>sheet('histS',false);
+
+/* ---------- atualização ---------- */
+let upd=null;
+const hasUpd=()=>window.Android&&Android.checkUpdate;
+window.onUpdate=o=>{upd=o;$('updInfo').innerHTML=`Versão <b>${esc(o.versionName)}</b> (você tem a ${esc(Android.appVersion())})`+(o.notes?`<div style="margin-top:8px;background:#eef6f4;border-radius:10px;padding:10px;font-size:14px">${esc(o.notes)}</div>`:'');
+ $('updBar').style.display='none';$('updMsg').textContent='';$('updBtns').style.display='flex';$('updGo').disabled=false;$('updGo').textContent='Atualizar agora';sheet('updS',true)};
+window.onNoUpdate=()=>toast('Você já está na versão mais nova ('+Android.appVersion()+') ✓');
+window.onUpdateError=m=>{toast(m);$('updGo').disabled=false;$('updGo').textContent='Tentar de novo';$('updMsg').textContent=m};
+window.onUpdateProgress=p=>{$('updBar').style.display='block';$('updBar').firstElementChild.style.width=p+'%';$('updMsg').textContent='Baixando… '+p+'%'};
+window.onUpdatePermission=()=>{$('updMsg').textContent='Permita "Instalar apps desconhecidos" para o Carrinho Certo e volte para o app — a instalação continua sozinha.'};
+$('updGo').onclick=()=>{if(!upd)return;$('updGo').disabled=true;$('updGo').textContent='Baixando…';Android.installUpdate(upd.url)};
+$('updLater').onclick=()=>sheet('updS',false);
+$('mUpd').onclick=e=>{e.preventDefault();sheet('menu',false);if(!hasUpd()){toast('Disponível só no app instalado');return}toast('Procurando atualização…');Android.checkUpdate(true)};
+if(window.Android&&Android.appVersion)$('verTxt').textContent='— versão atual '+Android.appVersion();
+if(hasUpd())setTimeout(()=>Android.checkUpdate(false),1500);
+
+(async()=>{try{await openDB();const all=await allTrips();trip=all.find(t=>!t.done);if(!trip){trip=newTrip();await putTrip(trip)}}
+ catch(e){trip=newTrip();toast('Armazenamento indisponível')}trip.items.forEach(norm);render()})();
+</script>
+</body>
+</html>
