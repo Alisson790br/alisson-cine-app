@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "2.4",
+  "versionCode": 7,
+  "versionName": "2.5",
   "url": "https://raw.githubusercontent.com/Alisson790br/alisson-cine-app/main/carrinho-certo/CarrinhoCerto.apk",
-  "notes": "Correção: o app não preenche mais preços em fotos que não são etiquetas (ex.: data/hora da foto)."
+  "notes": "Suas compras e fotos agora são salvas na hora da foto, com cópia de segurança."
 }
