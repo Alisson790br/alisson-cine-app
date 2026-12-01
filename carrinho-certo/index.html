@@ -183,7 +183,7 @@ details{margin-top:10px}summary{font-size:14px;color:var(--pri);font-weight:600;
   <h2>Opções</h2>
   <a href="#" id="mBudget">💰 Definir orçamento da compra</a>
   <a href="#" id="mRename">✏️ Nome / loja desta compra</a>
-  <a href="#" id="mShare">📤 Compartilhar lista detalhada</a>
+  <a href="#" id="mShare">📤 Enviar relatório (imagem ou texto)</a>
   <a href="#" id="mFinish">✅ Finalizar compra e começar nova</a>
   <a href="#" id="mUpd">🔄 Verificar atualização <span id="verTxt" style="color:var(--mut);font-size:13px"></span></a>
   <a href="#" id="mClose">Fechar</a>
@@ -206,6 +206,15 @@ details{margin-top:10px}summary{font-size:14px;color:var(--pri);font-weight:600;
   <div class="bar" id="updBar" style="display:none;background:#e3e8e6;height:10px;margin-top:14px"><i style="background:var(--pri)"></i></div>
   <div class="hint" id="updMsg"></div>
   <div class="btns" id="updBtns"><button class="btn sec" id="updLater">Depois</button><button class="btn" id="updGo">Atualizar agora</button></div>
+</div></div>
+
+<!-- Share -->
+<div class="sheet" id="shareS"><div class="panel">
+  <h2>📤 Enviar relatório</h2>
+  <div id="shPrev" style="max-height:52vh;overflow:auto;background:#eef2f1;border-radius:14px;padding:8px"></div>
+  <div class="btns"><button class="btn" id="shImg">🖼️ Enviar imagem</button></div>
+  <div class="btns" style="margin-top:8px"><button class="btn sec" id="shTxt">📝 Enviar como texto</button><button class="btn sec" id="shSave">💾 Salvar</button></div>
+  <div class="btns" style="margin-top:8px"><button class="btn sec" id="shClose">Fechar</button></div>
 </div></div>
 
 <!-- History -->
@@ -459,17 +468,120 @@ $('mClose').onclick=e=>{e.preventDefault();sheet('menu',false)};
 $('mBudget').onclick=async e=>{e.preventDefault();const v=prompt('Quanto você pretende gastar? (deixe vazio para tirar)',trip.budget?br(trip.budget):'');if(v===null)return;trip.budget=num(v);await putTrip(trip);sheet('menu',false);render()};
 $('mRename').onclick=async e=>{e.preventDefault();const v=prompt('Nome da compra (ex.: Assaí — compra do mês)',trip.name);if(v===null)return;trip.name=v.trim();await putTrip(trip);sheet('menu',false);render()};
 
-function summary(t){const W=s=>s;let s=`🛒 ${t.name||'Compra'}\n📅 ${dateStr(t.created)}${t.card?'\n💳 Pagamento com cartão Passaí':''}\n\n`;
+/* ---------- relatório: texto limpo para WhatsApp ---------- */
+const n2=v=>r2(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function summary(t){const g=sumGross(t),tot=sum(t),dv=divergence(t);
+ const un=r2(t.items.reduce((a,i)=>a+(i.kg?1:i.qty),0));
+ let s=`🛒 *${t.name||'Minha compra'}*\n📅 ${dateStr(t.created)}${t.card?'\n💳 Pagando com cartão Passaí':''}\n━━━━━━━━━━━━━━━\n`;
  t.items.forEach((i,k)=>{const p=priceOf(i,t.card);
-  s+=`${k+1}. ${i.name||'Item'}\n   ${qu(i)} × ${fmt(p.unit)}${per(i)} (${p.rule}) = ${fmt(p.total)}${p.save>0?`  (economia ${fmt(p.save)})`:''}\n`;
-  if(i.charged!=null&&r2(i.charged)!==p.total)s+=`   ⚠️ Cobrado no caixa: ${fmt(i.charged)} (diferença ${fmt(i.charged-p.total)})\n`});
- const g=sumGross(t),tot=sum(t);
- s+=`\nProdutos: ${t.items.length} · Unidades: ${qtxt(r2(t.items.reduce((a,i)=>a+(i.kg?1:i.qty),0)))}\nValor no varejo: ${fmt(g)}\nDescontos (atacado/cartão/promo): -${fmt(g-tot)}\nTOTAL: ${fmt(tot)}`;
- const dv=divergence(t);if(dv.n)s+=`\n⚠️ Divergências no caixa: ${dv.n} item(ns), ${fmt(dv.diff)} a mais`;
+  s+=`\n*${k+1}. ${i.name||'Item sem nome'}*\n${i.kg?qtxt(i.qty)+' kg':qtxt(i.qty)+' un'} × ${n2(p.unit)}${per(i)} · ${p.rule}\n➜ *${n2(p.total)}*${p.save>0?`  _(economizou ${n2(p.save)})_`:''}\n`;
+  if(i.charged!=null&&r2(i.charged)!==p.total)s+=`⚠️ Caixa cobrou ${n2(i.charged)} (${i.charged>p.total?'+':''}${n2(i.charged-p.total)})\n`});
+ s+=`\n━━━━━━━━━━━━━━━\n📦 ${t.items.length} produtos · ${qtxt(un)} unidades\n🏷️ Preço de varejo: ${n2(g)}\n💚 Economia: ${n2(g-tot)}\n💰 *TOTAL: R$ ${n2(tot)}*`;
+ if(dv.n)s+=`\n⚠️ *Divergência no caixa: ${dv.n} item(ns), ${dv.diff>0?'+':''}${n2(dv.diff)}*`;
+ if(t.budget>0)s+=`\n🎯 Orçamento ${n2(t.budget)} · ${t.budget>=tot?'sobraram '+n2(t.budget-tot):'passou '+n2(tot-t.budget)}`;
  return s}
-async function share(t){const s=summary(t);
+
+/* ---------- relatório em imagem (estilo cupom) ---------- */
+function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+function fit(x,s,w){if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+function wrap2(x,s,w){if(x.measureText(s).width<=w)return[s];const ws=s.split(' ');let a='';let i=0;
+ for(;i<ws.length;i++){const t=a?a+' '+ws[i]:ws[i];if(x.measureText(t).width>w&&a)break;a=t}
+ const b=ws.slice(i).join(' ');return b?[fit(x,a,w),fit(x,b,w)]:[fit(x,a,w)]}
+const loadImg=u=>new Promise(r=>{if(!u)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
+async function receiptImages(t){
+ const W=1080,PAD=44,FONT='-apple-system,"SF Pro Text",Roboto,"Segoe UI",sans-serif',PER=18;
+ const C={pri:'#0f766e',pri2:'#0b5a54',ink:'#14211f',mut:'#5f6e6b',line:'#e5ebe9',bg:'#f4f6f5',green:'#0f8a5f',red:'#c0392b',amb:'#8a5a00',ambbg:'#fff3d6'};
+ const items=t.items, g=sumGross(t), tot=sum(t), dv=divergence(t), un=r2(items.reduce((a,i)=>a+(i.kg?1:i.qty),0));
+ const pages=Math.max(1,Math.ceil(items.length/PER)), out=[];
+ const thumbs=await Promise.all(items.map(async i=>loadImg(await photoURL(i.photo))));
+ const meas=document.createElement('canvas').getContext('2d');
+ // altura de cada linha (nome pode ocupar 2 linhas)
+ const rowH=items.map(i=>{meas.font=`700 34px ${FONT}`;const nl=wrap2(meas,i.name||'Item sem nome',W-PAD*2-130-250).length;
+  const pp=priceOf(i,t.card),div=i.charged!=null&&r2(i.charged)!==pp.total;return Math.max(58+nl*42+(div?40:0)+20,pp.save>0?146:0)});
+ for(let pg=0;pg<pages;pg++){
+  const from=pg*PER,to=Math.min(items.length,from+PER),last=pg===pages-1;
+  const headH=250,rowsH=rowH.slice(from,to).reduce((a,b)=>a+b,0),footH=last?(330+(dv.n?60:0)+(t.budget>0?44:0)):70;
+  const H=headH+40+rowsH+30+footH+70;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle=C.bg;x.fillRect(0,0,W,H);
+  // cabeçalho
+  const grd=x.createLinearGradient(0,0,W,headH);grd.addColorStop(0,C.pri);grd.addColorStop(1,C.pri2);x.fillStyle=grd;x.fillRect(0,0,W,headH);
+  x.fillStyle='rgba(255,255,255,.75)';x.font=`600 28px ${FONT}`;x.fillText('🛒  CARRINHO CERTO'+(pages>1?`   ·   página ${pg+1} de ${pages}`:''),PAD,62);
+  x.fillStyle='#fff';x.font=`800 54px ${FONT}`;x.fillText(fit(x,t.name||'Minha compra',W-PAD*2),PAD,132);
+  x.font=`500 30px ${FONT}`;x.fillStyle='rgba(255,255,255,.9)';
+  x.fillText(`📅 ${dateStr(t.created)}   ·   ${items.length} produtos   ·   ${qtxt(un)} un.`,PAD,182);
+  if(t.card){x.fillText('💳 Pagando com cartão Passaí',PAD,224)}
+  // cartão branco com os itens
+  let y=headH+20;const cardY=y;
+  x.fillStyle='#fff';rr(x,PAD-16,cardY,W-(PAD-16)*2,rowsH+30,28);x.shadowColor='rgba(0,0,0,.06)';x.shadowBlur=18;x.fill();x.shadowBlur=0;
+  y+=15;
+  for(let k=from;k<to;k++){const i=items[k],p=priceOf(i,t.card),h=rowH[k],th=thumbs[k];
+   const tx=PAD+8,ty=y+18;
+   // foto
+   rr(x,tx,ty,104,104,18);x.save();x.clip();
+   if(th){const s=Math.max(104/th.width,104/th.height),w=th.width*s,hh=th.height*s;x.drawImage(th,tx+(104-w)/2,ty+(104-hh)/2,w,hh)}
+   else{x.fillStyle='#e9eeec';x.fillRect(tx,ty,104,104);x.font=`44px ${FONT}`;x.fillText('🛍️',tx+24,ty+68)}
+   x.restore();
+   // número
+   x.fillStyle=C.pri;rr(x,tx-6,ty-6,40,34,12);x.fill();x.fillStyle='#fff';x.font=`700 22px ${FONT}`;x.textAlign='center';x.fillText(k+1,tx+14,ty+18);x.textAlign='left';
+   // nome
+   const nx=tx+130,nw=W-PAD*2-130-250;x.fillStyle=C.ink;x.font=`700 34px ${FONT}`;
+   const nl=wrap2(x,i.name||'Item sem nome',nw);nl.forEach((s,j)=>x.fillText(s,nx,ty+30+j*42));
+   // qtd × preço + regra
+   let ly=ty+30+nl.length*42+4;x.font=`500 28px ${FONT}`;x.fillStyle=C.mut;
+   const qtx=`${i.kg?qtxt(i.qty)+' kg':qtxt(i.qty)+' un'} × ${fmt(p.unit)}${per(i)}`;x.fillText(qtx,nx,ly);
+   const bx=nx+x.measureText(qtx).width+14;x.font=`700 22px ${FONT}`;const bw=x.measureText(p.rule).width+22;
+   x.fillStyle=p.rule==='Varejo'?'#eceff1':'#dff3ee';rr(x,bx,ly-26,bw,34,10);x.fill();x.fillStyle=p.rule==='Varejo'?'#555':C.pri;x.fillText(p.rule,bx+11,ly-2);
+   // valor
+   x.textAlign='right';x.fillStyle=C.ink;x.font=`800 38px ${FONT}`;x.fillText(fmt(p.total),W-PAD-8,ty+40);
+   if(p.save>0){x.font=`600 24px ${FONT}`;x.fillStyle=C.mut;x.fillText(fmt(p.gross),W-PAD-8,ty+76);
+    const gw=x.measureText(fmt(p.gross)).width;x.strokeStyle=C.mut;x.lineWidth=2;x.beginPath();x.moveTo(W-PAD-8-gw,ty+68);x.lineTo(W-PAD-8,ty+68);x.stroke();
+    x.fillStyle=C.green;x.font=`700 24px ${FONT}`;x.fillText('economia '+fmt(p.save),W-PAD-8,ty+108)}
+   x.textAlign='left';
+   if(i.charged!=null&&r2(i.charged)!==p.total){ly+=40;x.fillStyle=C.red;x.font=`700 26px ${FONT}`;x.fillText(`⚠️ Caixa cobrou ${fmt(i.charged)} (${i.charged>p.total?'+':''}${fmt(i.charged-p.total)})`,nx,ly)}
+   y+=h;if(k<to-1){x.strokeStyle=C.line;x.lineWidth=2;x.beginPath();x.moveTo(nx,y);x.lineTo(W-PAD-8,y);x.stroke()}
+  }
+  y=cardY+rowsH+30+30;
+  if(last){
+   // resumo
+   x.fillStyle='#fff';rr(x,PAD-16,y,W-(PAD-16)*2,footH-30,28);x.fill();
+   let fy=y+60;const L=PAD+12,R=W-PAD-12;
+   const line=(a,b,col,f)=>{x.font=f||`500 32px ${FONT}`;x.fillStyle=col||C.mut;x.fillText(a,L,fy);x.textAlign='right';x.fillText(b,R,fy);x.textAlign='left';fy+=52};
+   line('Preço de varejo (sem descontos)',fmt(g));
+   line('💚 Economia com atacado / cartão',(g-tot>0?'− ':'')+fmt(g-tot),C.green,`700 32px ${FONT}`);
+   fy+=8;x.fillStyle=C.pri;rr(x,L-12,fy-8,R-L+24,104,22);x.fill();
+   x.fillStyle='#fff';x.font=`700 34px ${FONT}`;x.fillText('TOTAL A PAGAR',L+14,fy+58);x.textAlign='right';x.font=`800 54px ${FONT}`;x.fillText(fmt(tot),R-14,fy+64);x.textAlign='left';
+   fy+=150;
+   if(dv.n){line(`⚠️ Divergência no caixa (${dv.n} ${dv.n>1?'itens':'item'})`,(dv.diff>0?'+ ':'− ')+fmt(Math.abs(dv.diff)),C.red,`700 30px ${FONT}`)}
+   if(t.budget>0){line(`🎯 Orçamento ${fmt(t.budget)}`,t.budget>=tot?'sobram '+fmt(t.budget-tot):'passou '+fmt(tot-t.budget),t.budget>=tot?C.green:C.red,`600 28px ${FONT}`)}
+  }
+  x.fillStyle='#9aa8a5';x.font=`500 22px ${FONT}`;x.textAlign='center';x.fillText('Gerado pelo Carrinho Certo · preços conferidos pelas fotos das etiquetas',W/2,H-30);x.textAlign='left';
+  out.push(await new Promise(r=>c.toBlob(r,'image/png')));
+ }
+ return out}
+
+/* ---------- tela de compartilhar ---------- */
+let shareTrip=null,shareBlobs=[];
+async function share(t){shareTrip=t;sheet('shareS',true);$('shPrev').innerHTML='<div class="hint" style="padding:30px;text-align:center">Montando o relatório…</div>';
+ try{shareBlobs=await receiptImages(t)}catch(e){console.log(e);shareBlobs=[]}
+ $('shPrev').innerHTML='';shareBlobs.forEach(b=>{const i=new Image();i.src=URL.createObjectURL(b);i.style.cssText='width:100%;border-radius:12px;display:block;margin-bottom:8px;box-shadow:0 1px 6px #0002';$('shPrev').appendChild(i)});
+ if(!shareBlobs.length)$('shPrev').innerHTML='<div class="hint">Não consegui gerar a imagem. Use “Enviar como texto”.</div>'}
+const fileName=(k)=>`compra-${new Date(shareTrip.created).toISOString().slice(0,10)}${shareBlobs.length>1?'-'+(k+1):''}.png`;
+const b64=b=>blobToDataURL(b).then(u=>u.split(',')[1]);
+$('shImg').onclick=async()=>{if(!shareBlobs.length)return;
+ if(window.Android&&Android.shareImages){const arr=await Promise.all(shareBlobs.map(b64));Android.shareImages(JSON.stringify(arr));return}
+ const files=shareBlobs.map((b,k)=>new File([b],fileName(k),{type:'image/png'}));
+ if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')toast('Não deu para compartilhar')}}
+ else $('shSave').click()};
+$('shTxt').onclick=async()=>{const s=summary(shareTrip);
  if(window.Android&&Android.shareText){Android.shareText(s);return}
- if(navigator.share){try{await navigator.share({text:s})}catch(_){}}else{try{await navigator.clipboard.writeText(s);toast('Lista copiada')}catch(_){alert(s)}}}
+ if(navigator.share){try{await navigator.share({text:s})}catch(_){}}else{try{await navigator.clipboard.writeText(s);toast('Texto copiado')}catch(_){alert(s)}}};
+$('shSave').onclick=async()=>{if(!shareBlobs.length)return;
+ if(window.Android&&Android.savePhoto){for(let k=0;k<shareBlobs.length;k++)Android.savePhoto(await b64(shareBlobs[k]),fileName(k).replace('.png','.jpg'));toast('Salvo na galeria (Carrinho Certo)');return}
+ shareBlobs.forEach((b,k)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fileName(k);document.body.appendChild(a);a.click();a.remove()});
+ toast('No iPhone: toque e segure a imagem › Salvar em Fotos')};
+$('shClose').onclick=()=>sheet('shareS',false);
+$('shareS').addEventListener('click',e=>{if(e.target.id==='shareS')sheet('shareS',false)});
 $('mShare').onclick=e=>{e.preventDefault();sheet('menu',false);share(trip)};
 $('mFinish').onclick=async e=>{e.preventDefault();if(!trip.items.length){toast('A compra está vazia');return}
  if(!confirm('Finalizar esta compra? Ela vai para o Histórico com todas as fotos.'))return;

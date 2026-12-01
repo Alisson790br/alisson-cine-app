@@ -1,4 +1,4 @@
-const V = 'cc-app-2.5-1796092711';
+const V = 'cc-app-2.6-1796127428';
 const KEEP = ['cc-dados'];   // dados do usuário: nunca apagar
 const CORE = ['./', 'index.html', 'parser.js', 'web.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 const OCR = ['ocr/tesseract.min.js', 'ocr/worker.min.js', 'ocr/tesseract-core-simd-lstm.wasm.js', 'ocr/tesseract-core-lstm.wasm.js', 'ocr/por.traineddata.gz'];
