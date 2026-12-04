@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saver">
+<title>Alisson Saver</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{--bg:#0b0b10;--card:#16161f;--line:#262633;--txt:#f2f2f7;--mut:#9a9aae;--a1:#ff2d6f;--a2:#21d4fd;--ok:#3ddc84;--err:#ff5c5c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+  body{padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px)}
+  .wrap{max-width:520px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:24px;margin:0;letter-spacing:-.3px}
+  h1 span{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .iconbtn{background:var(--card);border:1px solid var(--line);color:var(--mut);width:40px;height:40px;border-radius:12px;font-size:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+  .row{display:flex;gap:8px}
+  input{flex:1;min-width:0;background:#0f0f16;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:14px;font-size:16px;outline:none}
+  input:focus{border-color:var(--a2)}
+  button{font:inherit;cursor:pointer}
+  .btn{border:0;border-radius:12px;padding:14px 16px;font-weight:600;color:#fff;background:linear-gradient(90deg,var(--a1),#ff6a3d)}
+  .btn.sec{background:#23232f;color:var(--txt)}
+  .btn.ok{background:var(--ok);color:#06210f}
+  .btn.full{width:100%;margin-top:10px}
+  .btn:disabled{opacity:.5}
+  .hint{color:var(--mut);font-size:13px;margin-top:10px}
+  .msg{border-radius:12px;padding:12px;font-size:14px;margin-bottom:14px;display:none}
+  .msg.err{display:block;background:#2a1414;color:#ffb3b3;border:1px solid #4a1f1f}
+  .msg.info{display:block;background:#12202a;color:#bfe9ff;border:1px solid #1d3a4a}
+  .vid{display:flex;gap:12px;align-items:flex-start}
+  .vid img{width:96px;height:128px;object-fit:cover;border-radius:12px;background:#000;flex:none}
+  .meta{min-width:0}
+  .meta .au{font-weight:600}
+  .meta .ti{color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+  .meta .tags{font-size:12px;color:var(--mut);margin-top:6px}
+  .bar{height:8px;background:#0f0f16;border-radius:99px;overflow:hidden;margin-top:12px;display:none}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .15s}
+  .bar.ind i{width:35%;animation:ind 1.1s infinite ease-in-out}
+  @keyframes ind{0%{margin-left:-35%}100%{margin-left:100%}}
+  .ptxt{font-size:12px;color:var(--mut);margin-top:6px;min-height:16px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .grid button{padding:0;border:0;background:none;position:relative}
+  .grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block}
+  .grid span{position:absolute;right:6px;bottom:6px;background:#000a;border-radius:8px;padding:2px 6px;font-size:12px}
+  .hist h3{font-size:14px;color:var(--mut);margin:0 0 8px;font-weight:600}
+  .hist a{display:block;color:var(--txt);text-decoration:none;padding:8px 0;border-top:1px solid var(--line);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;width:min(92vw,480px);padding:18px}
+  dialog::backdrop{background:#000a}
+  label{font-size:13px;color:var(--mut);display:block;margin:10px 0 6px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Alisson <span>Saver</span></h1>
+    <button class="iconbtn" id="cfgBtn" aria-label="Configurações">⚙︎</button>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o link do TikTok">
+      <button class="btn sec" id="pasteBtn">Colar</button>
+    </div>
+    <button class="btn full" id="goBtn">Buscar vídeo</button>
+    <div class="hint" id="modeHint"></div>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <div class="card hidden" id="result">
+    <div class="vid">
+      <img id="cover" alt="">
+      <div class="meta">
+        <div class="au" id="author"></div>
+        <div class="ti" id="title"></div>
+        <div class="tags" id="tags"></div>
+      </div>
+    </div>
+    <div id="videoActions">
+      <button class="btn full" id="dlHd">Baixar em HD (sem marca d'água)</button>
+      <button class="btn sec full hidden" id="dlSd">Baixar qualidade normal</button>
+    </div>
+    <div id="imageActions" class="hidden">
+      <div class="hint">Este post é um carrossel de fotos. Toque numa foto para salvar.</div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <button class="btn sec full hidden" id="dlMusic">Baixar só o áudio</button>
+    <div class="bar" id="bar"><i></i></div>
+    <div class="ptxt" id="ptxt"></div>
+    <button class="btn ok full hidden" id="saveBtn">Salvar na galeria / Arquivos</button>
+  </div>
+
+  <div class="card hist hidden" id="histCard">
+    <h3>Recentes</h3>
+    <div id="hist"></div>
+  </div>
+</div>
+
+<dialog id="cfg">
+  <h3 style="margin:0 0 4px">Configurações</h3>
+  <div class="hint" style="margin-top:0">Endereço do seu Cloudflare Worker (opcional, mas recomendado: faz o download direto e salva na galeria). Veja o LEIAME.</div>
+  <label for="worker">URL do Worker</label>
+  <input id="worker" type="url" placeholder="https://saver.seunome.workers.dev" autocapitalize="off" spellcheck="false">
+  <div class="row" style="margin-top:14px">
+    <button class="btn sec" id="cfgTest" style="flex:1">Testar</button>
+    <button class="btn" id="cfgSave" style="flex:1">Salvar</button>
+  </div>
+  <div class="ptxt" id="cfgMsg"></div>
+</dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch{ return d; } },
+    set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+  };
+  let WORKER = (store.get('worker', '') || '').replace(/\/+$/, '');
+  let current = null;      // dados do post atual
+  let readyFile = null;    // File baixado aguardando o toque em "Salvar"
+  let busy = false;
+
+  const TT_RE = /https?:\/\/(?:[a-z0-9-]+\.)*tiktok\.com\/[^\s"'<>]+/i;
+
+  function extractLink(text){
+    if(!text) return '';
+    const m = String(text).match(TT_RE);
+    return m ? m[0].replace(/[),.;!?]+$/, '') : '';
+  }
+  function absUrl(u){
+    if(!u) return '';
+    if(u.startsWith('//')) return 'https:' + u;
+    if(u.startsWith('/')) return 'https://www.tikwm.com' + u;
+    return u;
+  }
+  function safeName(s){
+    return (s || 'tiktok').normalize('NFD').replace(/[̀-ͯ]/g,'')
+      .replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'').slice(0,60) || 'tiktok';
+  }
+  function fmtMB(b){ return b ? (b/1048576).toFixed(1) + ' MB' : ''; }
+  function fmtDur(s){ s = +s||0; return s ? `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}` : ''; }
+
+  function showMsg(text, type='err'){ const m = $('msg'); m.className = 'msg ' + type; m.textContent = text; }
+  function clearMsg(){ $('msg').className = 'msg'; }
+  function updateModeHint(){
+    $('modeHint').textContent = WORKER
+      ? 'Modo Worker ativo: download direto para a galeria.'
+      : 'Modo simples. Para salvar direto na galeria, configure o Worker em ⚙︎.';
+  }
+  function progress(pct, text){
+    const bar = $('bar');
+    bar.style.display = 'block';
+    if(pct == null){ bar.classList.add('ind'); bar.firstElementChild.style.width=''; }
+    else { bar.classList.remove('ind'); bar.firstElementChild.style.width = Math.max(2, pct) + '%'; }
+    $('ptxt').textContent = text || '';
+  }
+  function progressDone(text){ $('bar').style.display='none'; $('ptxt').textContent = text || ''; }
+
+  function friendlyApiError(msg){
+    const m = (msg || '').toLowerCase();
+    if(m.includes('limit') || m.includes('1 request')) return 'Muitas buscas seguidas. Espere 2 segundos e tente de novo.';
+    if(m.includes('url parsing') || m.includes('parse')) return 'Não consegui ler esse link. Confira se é um link de vídeo do TikTok (não de perfil ou live).';
+    if(m.includes('private') || m.includes('not exist') || m.includes('deleted')) return 'Vídeo privado, removido ou indisponível na sua região.';
+    return 'O serviço não retornou o vídeo (' + (msg || 'erro desconhecido') + ').';
+  }
+
+  async function fetchInfo(link, attempt=1){
+    const url = WORKER
+      ? `${WORKER}/api?url=${encodeURIComponent(link)}`
+      : `https://www.tikwm.com/api/?hd=1&url=${encodeURIComponent(link)}`;
+    let r;
+    try { r = await fetch(url, { cache: 'no-store' }); }
+    catch { throw new Error(WORKER ? 'Não consegui falar com o Worker. Confira a URL em ⚙︎ e sua internet.' : 'Sem conexão com o serviço. Verifique a internet ou configure o Worker em ⚙︎.'); }
+    let j;
+    try { j = await r.json(); } catch { throw new Error('Resposta inválida do serviço (HTTP ' + r.status + ').'); }
+    if(j.code !== 0){
+      // limite de 1 req/s do serviço: tenta de novo uma vez sozinho
+      if(attempt === 1 && /limit/i.test(j.msg||'')){ await new Promise(s=>setTimeout(s,1500)); return fetchInfo(link, 2); }
+      throw new Error(friendlyApiError(j.msg));
+    }
+    return j.data;
+  }
+
+  async function search(){
+    if(busy) return;
+    const link = extractLink($('link').value);
+    if(!link){ showMsg('Cole um link do TikTok (ex.: https://vm.tiktok.com/... ou https://www.tiktok.com/@.../video/...).'); return; }
+    $('link').value = link;
+    clearMsg(); resetResult();
+    busy = true; $('goBtn').disabled = true; $('goBtn').innerHTML = '<span class="spin"></span>Buscando...';
+    try{
+      const d = await fetchInfo(link);
+      current = d; renderResult(d);
+      addHistory({ link, title: d.title, author: d.author && d.author.unique_id });
+    }catch(e){ showMsg(e.message); }
+    finally{ busy = false; $('goBtn').disabled = false; $('goBtn').textContent = 'Buscar vídeo'; }
+  }
+
+  function resetResult(){
+    $('result').classList.add('hidden'); readyFile = null;
+    $('saveBtn').classList.add('hidden'); progressDone('');
+  }
+
+  function renderResult(d){
+    const au = d.author || {};
+    $('cover').src = absUrl(d.cover || d.origin_cover);
+    $('author').textContent = au.nickname ? `${au.nickname} (@${au.unique_id||''})` : '@' + (au.unique_id || 'desconhecido');
+    $('title').textContent = d.title || '';
+    const isImages = Array.isArray(d.images) && d.images.length > 0;
+    $('videoActions').classList.toggle('hidden', isImages);
+    $('imageActions').classList.toggle('hidden', !isImages);
+    $('dlMusic').classList.toggle('hidden', !d.music);
+
+    if(isImages){
+      $('tags').textContent = d.images.length + ' foto(s)';
+      const g = $('grid'); g.innerHTML = '';
+      d.images.forEach((src, i) => {
+        const b = document.createElement('button');
+        b.innerHTML = `<img loading="lazy" alt=""><span>${i+1}</span>`;
+        b.querySelector('img').src = absUrl(src);
+        b.onclick = () => downloadFile(absUrl(src), baseName() + `_foto${i+1}.jpg`, 'image/jpeg');
+        g.appendChild(b);
+      });
+    } else {
+      const hasHd = !!d.hdplay;
+      const tag = [fmtDur(d.duration), hasHd ? 'HD ' + fmtMB(d.hd_size) : 'Normal ' + fmtMB(d.size)].filter(Boolean).join(' · ');
+      $('tags').textContent = tag;
+      $('dlHd').textContent = hasHd ? "Baixar em HD (sem marca d'água)" : "Baixar (sem marca d'água)";
+      // se HD existe e o SD é diferente, oferece as duas
+      $('dlSd').classList.toggle('hidden', !(hasHd && d.play && d.play !== d.hdplay));
+    }
+    $('result').classList.remove('hidden');
+  }
+
+  function baseName(){
+    const d = current || {};
+    return 'tiktok_' + safeName(d.author && d.author.unique_id) + '_' + (d.id || Date.now());
+  }
+
+  async function downloadFile(fileUrl, name, mime){
+    if(busy) return;
+    if(!fileUrl){ showMsg('Link do arquivo não encontrado.'); return; }
+    clearMsg(); readyFile = null; $('saveBtn').classList.add('hidden');
+    const src = WORKER ? `${WORKER}/file?u=${encodeURIComponent(fileUrl)}&name=${encodeURIComponent(name)}` : fileUrl;
+
+    busy = true; setActionsDisabled(true);
+    progress(null, 'Baixando...');
+    try{
+      const r = await fetch(src);
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      const total = +r.headers.get('content-length') || 0;
+      let blob;
+      if(r.body && r.body.getReader){
+        const reader = r.body.getReader(); const chunks = []; let got = 0;
+        for(;;){
+          const { done, value } = await reader.read();
+          if(done) break;
+          chunks.push(value); got += value.length;
+          progress(total ? got/total*100 : null, total ? `${fmtMB(got)} de ${fmtMB(total)}` : `${fmtMB(got)} baixados`);
+        }
+        blob = new Blob(chunks, { type: r.headers.get('content-type') || mime });
+      } else {
+        blob = await r.blob();
+      }
+      if(blob.size < 1024) throw new Error('arquivo vazio');
+      const type = (blob.type && blob.type !== 'application/octet-stream') ? blob.type : mime;
+      readyFile = new File([blob], name, { type });
+      progressDone(`Pronto: ${fmtMB(blob.size)}. Toque abaixo para salvar.`);
+      // O iOS exige um toque "novo" para abrir o menu de compartilhar,
+      // por isso o salvamento é um segundo botão.
+      $('saveBtn').classList.remove('hidden');
+    }catch(e){
+      progressDone('');
+      if(!WORKER){
+        // Sem Worker o navegador costuma bloquear (CORS). Abre o arquivo para salvar manualmente.
+        showMsg('O iPhone bloqueou o download direto. Abri o arquivo em outra aba: toque em Compartilhar ⬆︎ e depois "Salvar Vídeo" (ou segure a foto e "Salvar na Fotos"). Para evitar isso, configure o Worker em ⚙︎.', 'info');
+        window.open(fileUrl, '_blank');
+      } else {
+        showMsg('Falha ao baixar (' + e.message + '). O link pode ter expirado: busque o vídeo de novo.');
+      }
+    }finally{ busy = false; setActionsDisabled(false); }
+  }
+
+  async function saveReady(){
+    if(!readyFile) return;
+    const f = readyFile;
+    try{
+      if(navigator.canShare && navigator.canShare({ files: [f] })){
+        await navigator.share({ files: [f] });
+        progressDone('Salvo! (escolha "Salvar Vídeo" ou "Salvar Imagem" para ir para a galeria)');
+        return;
+      }
+    }catch(e){
+      if(e && e.name === 'AbortError') return; // usuário fechou o menu
+    }
+    // Plano B: download clássico (vai para o app Arquivos > Downloads)
+    const url = URL.createObjectURL(f);
+    const a = document.createElement('a');
+    a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    progressDone('Enviado para Arquivos > Downloads.');
+  }
+
+  function setActionsDisabled(v){
+    ['dlHd','dlSd','dlMusic','goBtn'].forEach(id => $(id).disabled = v);
+    document.querySelectorAll('#grid button').forEach(b => b.disabled = v);
+  }
+
+  // Histórico (só neste aparelho)
+  function addHistory(item){
+    let h = store.get('hist', []).filter(x => x.link !== item.link);
+    h.unshift({ ...item, t: Date.now() }); h = h.slice(0, 10);
+    store.set('hist', h); renderHistory();
+  }
+  function renderHistory(){
+    const h = store.get('hist', []);
+    $('histCard').classList.toggle('hidden', !h.length);
+    const box = $('hist'); box.innerHTML = '';
+    h.forEach(x => {
+      const a = document.createElement('a'); a.href = '#';
+      a.textContent = (x.author ? '@' + x.author + ' — ' : '') + (x.title || x.link);
+      a.onclick = ev => { ev.preventDefault(); $('link').value = x.link; search(); window.scrollTo({top:0,behavior:'smooth'}); };
+      box.appendChild(a);
+    });
+  }
+
+  // Eventos
+  $('goBtn').onclick = search;
+  $('link').addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
+  $('link').addEventListener('paste', () => setTimeout(() => { const l = extractLink($('link').value); if(l){ $('link').value = l; search(); } }, 0));
+  $('pasteBtn').onclick = async () => {
+    try{
+      const t = await navigator.clipboard.readText();
+      const l = extractLink(t);
+      if(!l){ showMsg('Não achei link do TikTok na área de transferência. No TikTok: Compartilhar > Copiar link.'); return; }
+      $('link').value = l; search();
+    }catch{ $('link').focus(); showMsg('Toque no campo, segure e escolha "Colar".', 'info'); }
+  };
+  $('dlHd').onclick = () => { const d = current; if(!d) return; downloadFile(absUrl(d.hdplay || d.play), baseName() + (d.hdplay ? '_HD' : '') + '.mp4', 'video/mp4'); };
+  $('dlSd').onclick = () => { const d = current; if(!d) return; downloadFile(absUrl(d.play), baseName() + '.mp4', 'video/mp4'); };
+  $('dlMusic').onclick = () => { const d = current; if(!d) return; downloadFile(absUrl(d.music), baseName() + '_audio.mp3', 'audio/mpeg'); };
+  $('saveBtn').onclick = saveReady;
+
+  $('cfgBtn').onclick = () => { $('worker').value = WORKER; $('cfgMsg').textContent = ''; $('cfg').showModal(); };
+  $('cfg').addEventListener('click', e => { if(e.target === $('cfg')) $('cfg').close(); });
+  $('cfgSave').onclick = () => {
+    let v = $('worker').value.trim().replace(/\/+$/, '');
+    if(v && !/^https:\/\//i.test(v)) v = 'https://' + v.replace(/^http:\/\//i,'');
+    WORKER = v; store.set('worker', v); updateModeHint(); $('cfg').close();
+  };
+  $('cfgTest').onclick = async () => {
+    const v = $('worker').value.trim().replace(/\/+$/, '');
+    if(!v){ $('cfgMsg').textContent = 'Informe a URL.'; return; }
+    $('cfgMsg').textContent = 'Testando...';
+    try{
+      const r = await fetch((/^https?:\/\//i.test(v) ? v : 'https://' + v) + '/ping', { cache: 'no-store' });
+      const t = await r.text();
+      $('cfgMsg').textContent = (r.ok && t.includes('ok')) ? '✅ Worker respondendo.' : '⚠️ Respondeu, mas não parece ser o Worker do Saver.';
+    }catch{ $('cfgMsg').textContent = '❌ Não consegui conectar. Confira a URL.'; }
+  };
+
+  updateModeHint(); renderHistory();
+
+  // Abriu pelo atalho com ?url=... (ex.: Atalho do iOS)
+  const qs = new URLSearchParams(location.search).get('url');
+  if(qs){ const l = extractLink(qs); if(l){ $('link').value = l; search(); } history.replaceState(null, '', location.pathname); }
+
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(() => {}); }
+})();
+</script>
+</body>
+</html>

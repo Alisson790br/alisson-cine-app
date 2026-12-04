@@ -1,0 +1,86 @@
+// Cloudflare Worker do Alisson Saver
+// - /api?url=LINK      -> consulta o vídeo (tikwm) e devolve JSON com CORS liberado
+// - /file?u=URL&name=  -> repassa o arquivo (vídeo/foto/áudio) com CORS, para o iPhone conseguir salvar
+// - /ping              -> teste usado na tela de configurações
+//
+// Só repassa arquivos de domínios do TikTok/tikwm, para não virar um proxy aberto.
+
+const ALLOWED_HOSTS = [
+  /(^|\.)tikwm\.com$/i,
+  /(^|\.)tiktokcdn(-[a-z]+)?\.com$/i,
+  /(^|\.)tiktokv\.com$/i,
+  /(^|\.)tiktok\.com$/i,
+  /(^|\.)byteoversea\.com$/i,
+  /(^|\.)ibyteimg\.com$/i,
+  /(^|\.)muscdn\.com$/i,
+];
+
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+function cors(extra = {}) {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': '*',
+    'Access-Control-Expose-Headers': 'Content-Length, Content-Disposition, Content-Type',
+    ...extra,
+  };
+}
+
+function json(obj, status = 200) {
+  return new Response(JSON.stringify(obj), { status, headers: cors({ 'Content-Type': 'application/json; charset=utf-8' }) });
+}
+
+function safeName(s) {
+  return (s || 'tiktok.mp4').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 80) || 'tiktok.mp4';
+}
+
+export default {
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors() });
+    if (req.method !== 'GET') return json({ code: -1, msg: 'method not allowed' }, 405);
+
+    if (url.pathname === '/ping') return new Response('ok', { headers: cors() });
+
+    if (url.pathname === '/api') {
+      const link = url.searchParams.get('url');
+      if (!link || !/tiktok\.com\//i.test(link)) return json({ code: -1, msg: 'url parsing is failed' }, 400);
+      try {
+        const r = await fetch('https://www.tikwm.com/api/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'User-Agent': UA },
+          body: new URLSearchParams({ url: link, hd: '1' }),
+        });
+        const text = await r.text();
+        try { JSON.parse(text); } catch { return json({ code: -1, msg: 'serviço indisponível (HTTP ' + r.status + ')' }, 502); }
+        return new Response(text, { status: 200, headers: cors({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }) });
+      } catch (e) {
+        return json({ code: -1, msg: 'falha ao consultar: ' + e.message }, 502);
+      }
+    }
+
+    if (url.pathname === '/file') {
+      let target;
+      try { target = new URL(url.searchParams.get('u') || ''); } catch { return json({ code: -1, msg: 'url inválida' }, 400); }
+      if (target.protocol !== 'https:' || !ALLOWED_HOSTS.some(re => re.test(target.hostname))) {
+        return json({ code: -1, msg: 'domínio não permitido' }, 403);
+      }
+      const name = safeName(url.searchParams.get('name'));
+      const r = await fetch(target.toString(), {
+        headers: { 'User-Agent': UA, 'Referer': 'https://www.tikwm.com/' },
+        redirect: 'follow',
+      });
+      if (!r.ok) return json({ code: -1, msg: 'arquivo indisponível (HTTP ' + r.status + ')' }, r.status);
+      const h = new Headers(cors());
+      h.set('Content-Type', r.headers.get('Content-Type') || 'application/octet-stream');
+      const len = r.headers.get('Content-Length');
+      if (len) h.set('Content-Length', len);
+      h.set('Content-Disposition', `attachment; filename="${name}"`);
+      h.set('Cache-Control', 'no-store');
+      return new Response(r.body, { status: 200, headers: h });
+    }
+
+    return new Response('Alisson Saver Worker', { status: 404, headers: cors() });
+  },
+};
