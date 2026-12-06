@@ -1,6 +1,6 @@
-# Recibos Dell
+# Recibos (DELL e JOAB)
 
-App web (PWA) para iPhone que gera recibos no modelo da DELL Refrigeração e Climatização.
+App web (PWA) para iPhone que gera recibos para duas empresas: DELL Refrigeração e Climatização (Jadiel) e JOAB Refrigeração (Joab). Troque a empresa tocando no nome dela, abaixo do título.
 
 **Link:** https://alisson790br.github.io/alisson-cine-app/recibos/
 
