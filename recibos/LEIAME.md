@@ -1,4 +1,4 @@
-# Dell Refrigeração Notas
+# Dell Notas
 
 App web (PWA) para iPhone que gera recibos para duas empresas: DELL Refrigeração e Climatização (Jadiel) e JOAB Refrigeração (Joab). Troque a empresa tocando no nome dela, abaixo do título.
 
