@@ -71,7 +71,7 @@
       const f = inp.files[0]; if (!f) return;
       const d = parseDb(await f.text());
       if (!d) { toast('Arquivo de backup inválido'); return; }
-      const keep = db.sync; db = d; db.sync = Object.assign({}, d.sync || {}, keep ? { token: keep.token, code: keep.code || (d.sync && d.sync.code) } : {}); save(); applyTheme(); go('me'); toast('Backup restaurado'); schedulePublish();
+      const keep = db.sync; db = d; db.sync = Object.assign({}, d.sync || {}, keep ? { token: keep.token } : {}); save(); applyTheme(); go('me'); toast('Backup restaurado'); schedulePublish();
     };
     inp.click();
   }
@@ -82,29 +82,31 @@
   // A escala vai criptografada (AES-GCM, chave derivada do código da equipe) para um arquivo no GitHub.
   const CFG = window.ESCALA_CONFIG || {};
   const syncCfg = () => (db.sync = db.sync || {});
-  const teamCode = () => (syncCfg().code || CFG.code || '').trim();
-  const isAdmin = () => !!(syncCfg().token && teamCode());
+  const canRead = () => !!CFG.privateKey;
+  const isAdmin = () => !!(syncCfg().token && CFG.publicKey);
   const apiUrl = () => `https://api.github.com/repos/${CFG.repo || 'Alisson790br/alisson-cine-app'}/contents/${CFG.path || 'escalafapp/data/escala.enc.json'}`;
   const rawUrl = () => `https://raw.githubusercontent.com/${CFG.repo || 'Alisson790br/alisson-cine-app'}/main/${CFG.path || 'escalafapp/data/escala.enc.json'}`;
   const te = new TextEncoder(), td = new TextDecoder();
   const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
   const b64d = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
-  async function deriveKey(code, salt) {
-    const base = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
+  async function encryptPayload(obj) {
+    const pub = await crypto.subtle.importKey('jwk', Object.assign({ alg: 'RSA-OAEP-256', ext: true }, CFG.publicKey), RSA, false, ['encrypt']);
+    const aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, te.encode(JSON.stringify(obj))));
+    const wrapped = new Uint8Array(await crypto.subtle.encrypt(RSA, pub, new Uint8Array(await crypto.subtle.exportKey('raw', aes))));
+    return JSON.stringify({ app: 'EscalaFapp', v: 2, k: b64e(wrapped), iv: b64e(iv), data: b64e(ct) });
   }
-  async function encryptPayload(obj, code) {
-    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await deriveKey(code, salt);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj))));
-    return JSON.stringify({ app: 'EscalaFapp', v: 1, salt: b64e(salt), iv: b64e(iv), data: b64e(ct) });
-  }
-  async function decryptPayload(text, code) {
+  async function decryptPayload(text) {
     const env = JSON.parse(text);
-    if (!env || env.v !== 1 || !env.data) throw new Error('formato');
-    const key = await deriveKey(code, b64d(env.salt));
-    try { return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv) }, key, b64d(env.data)))); }
-    catch (e) { throw new Error('codigo'); }
+    if (!env || env.v !== 2 || !env.data) throw new Error('formato');
+    try {
+      const priv = await crypto.subtle.importKey('jwk', Object.assign({ alg: 'RSA-OAEP-256', ext: true }, CFG.privateKey), RSA, false, ['decrypt']);
+      const raw = await crypto.subtle.decrypt(RSA, priv, b64d(env.k));
+      const aes = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv) }, aes, b64d(env.data))));
+    } catch (e) { throw new Error('chave'); }
   }
   const cleanTeams = teams => teams.map(t => ({ id: t.id, name: t.name, members: t.members.map(m => ({ id: m.id, name: m.name, hours: m.hours || '', days: m.days })) }));
 
@@ -123,13 +125,12 @@
 
   let pulling = false;
   async function pullRemote(manual) {
-    const code = teamCode();
-    if (!code || pulling) { if (manual && !code) toast('Informe o código da equipe em Ajustes'); return; }
+    if (!canRead() || pulling) return;
     pulling = true;
     try {
       const txt = await fetchRemoteText();
       if (!txt) { if (manual) toast('Ainda não há escala publicada'); return; }
-      const remote = await decryptPayload(txt, code);
+      const remote = await decryptPayload(txt);
       const sc = syncCfg();
       sc.lastCheck = Date.now();
       if (!remote.teams || !remote.teams.length) { save(); return; }
@@ -146,7 +147,7 @@
         if (manual) toast('Você já está com a escala mais recente');
       }
     } catch (e) {
-      if (manual) toast(e.message === 'codigo' ? 'Código da equipe incorreto' : 'Sem conexão para atualizar agora');
+      if (manual) toast(e.message === 'chave' ? 'Esta versão do app não abre essa escala — atualize o app' : 'Sem conexão para atualizar agora');
     } finally { pulling = false; if (tab === 'settings' && !imp) render(); }
   }
   function findMeRelink() {
@@ -168,7 +169,7 @@
     const headers = { Authorization: 'Bearer ' + sc.token, Accept: 'application/vnd.github+json' };
     try {
       const publishedAt = Date.now();
-      const body = await encryptPayload({ publishedAt, teams: cleanTeams(db.teams) }, teamCode());
+      const body = await encryptPayload({ publishedAt, teams: cleanTeams(db.teams) });
       for (let attempt = 0; attempt < 2; attempt++) {
         let sha;
         const g = await fetch(apiUrl() + '?ref=main&t=' + Date.now(), { headers, cache: 'no-store' });
@@ -195,35 +196,39 @@
 
   function syncSheet() {
     const sc = syncCfg();
-    openSheet(`<h3>Publicar escala para a equipe</h3>
-      <div class="muted">Faça isso só no aparelho que vai lançar as escalas (seu iPhone). Depois, toda escala salva é enviada sozinha e o app Android de quem você convidou recebe automaticamente.</div>
-      <label class="field"><span>Token do GitHub (acesso “Contents: Read and write” ao repositório alisson-cine-app)</span><input id="sy-t" type="password" value="${esc(sc.token || '')}" placeholder="github_pat_..." autocomplete="off"></label>
-      <label class="field"><span>Código da equipe</span><input id="sy-c" value="${esc(sc.code || '')}" placeholder="FAPP-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters"></label>
-      <div class="row-actions">${sc.token ? `<button class="btn ghost" id="sy-off">Desligar</button>` : ''}<button class="btn" id="sy-ok">Salvar e publicar</button></div>`, r => {
-      $('#sy-ok', r).onclick = async () => {
-        const token = $('#sy-t', r).value.trim(), code = $('#sy-c', r).value.trim().toUpperCase();
-        if (!token || code.length < 12) { toast('Preencha o token e o código'); return; }
-        // confere o código contra a escala já publicada (evita publicar com código diferente do Android)
-        try { const txt = await fetchRemoteText(); if (txt) await decryptPayload(txt, code); }
-        catch (e) { if (e.message === 'codigo') { toast('Esse código não confere com o da equipe'); return; } }
-        // valida o token antes de salvar
+    const tokenUrl = 'https://github.com/settings/personal-access-tokens/new?name=EscalaFapp&description=Publicar+a+escala+do+EscalaFapp&target_name=Alisson790br&expires_in=366&contents=write';
+    openSheet(`<h3>${isAdmin() ? 'Publicação conectada' : 'Conectar publicação'}</h3>
+      <div class="muted">${isAdmin() ? 'Tudo certo: cada escala que você salvar é enviada sozinha para quem tem o app Android.' : 'Só uma vez, neste iPhone. Depois disso é automático: você lança a escala e os outros recebem.'}</div>
+      ${isAdmin() ? '' : `<div class="steps" style="margin:0 0 14px">
+        <div><i>1</i><span>Toque em <b>Abrir GitHub</b>. A página já vem preenchida: em <b>Repository access</b> escolha <b>Only select repositories → alisson-cine-app</b> e toque em <b>Generate token</b>.</span></div>
+        <div><i>2</i><span>Toque em <b>Copiar</b> no token, volte aqui e toque em <b>Colar e conectar</b>.</span></div></div>
+      <div class="row-actions" style="margin-bottom:10px"><a class="btn ghost" href="${tokenUrl}" target="_blank" rel="noopener">Abrir GitHub</a><button class="btn" id="sy-paste">Colar e conectar</button></div>
+      <details><summary style="color:var(--muted);font-size:13px;font-weight:700">Colar manualmente</summary>
+        <label class="field" style="margin-top:10px"><input id="sy-t" type="password" placeholder="github_pat_..." autocomplete="off"></label>
+        <button class="btn ghost block" id="sy-ok">Conectar</button></details>`}
+      ${isAdmin() ? `<div class="row-actions"><button class="btn ghost" id="sy-off">Desconectar</button><button class="btn" id="sy-pub">Publicar agora</button></div>` : ''}`, r => {
+      const connect = async token => {
+        token = (token || '').trim();
+        if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) { toast('Isso não parece um token do GitHub — copie o token gerado'); return; }
         try {
           const g = await fetch(apiUrl() + '?ref=main&t=' + Date.now(), { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-          if (g.status === 401 || g.status === 403) { toast('Token inválido ou sem permissão no repositório'); return; }
-        } catch (e) { toast('Sem conexão para validar o token'); return; }
-        sc.token = token; sc.code = code; sc.pubError = ''; save(); closeSheet();
-        if (db.teams.length) await publishRemote(true); else { toast('Publicação ligada — importe a escala para enviar'); render(); }
+          if (g.status === 401) { toast('Token inválido — gere outro'); return; }
+          if (g.status === 403) { toast('O token não tem acesso ao alisson-cine-app'); return; }
+        } catch (e) { toast('Sem conexão — tente de novo'); return; }
+        sc.token = token; sc.pubError = ''; save(); closeSheet();
+        if (db.teams.length) await publishRemote(true); else { toast('Conectado! Agora é só lançar a escala'); render(); }
       };
-      const off = $('#sy-off', r); if (off) off.onclick = () => { sc.token = ''; save(); closeSheet(); render(); toast('Publicação desligada neste aparelho'); };
+      const paste = $('#sy-paste', r);
+      if (paste) paste.onclick = async () => {
+        try { connect(await navigator.clipboard.readText()); }
+        catch (e) { toast('Não consegui ler a área de transferência — use “Colar manualmente”'); r.querySelector('details').open = true; }
+      };
+      const ok = $('#sy-ok', r); if (ok) ok.onclick = () => connect($('#sy-t', r).value);
+      const off = $('#sy-off', r); if (off) off.onclick = () => { sc.token = ''; save(); closeSheet(); render(); toast('Publicação desconectada neste aparelho'); };
+      const pub = $('#sy-pub', r); if (pub) pub.onclick = () => { closeSheet(); publishRemote(true); };
     });
   }
-  function codeSheet() {
-    openSheet(`<h3>Código da equipe</h3><div class="muted">Usado para receber a escala publicada.</div>
-      <label class="field"><span>Código</span><input id="cd-c" value="${esc(syncCfg().code || '')}" placeholder="FAPP-XXXXX-..." autocapitalize="characters"></label>
-      <div class="row-actions"><button class="btn" id="cd-ok">Salvar e atualizar</button></div>`, r => {
-      $('#cd-ok', r).onclick = () => { syncCfg().code = $('#cd-c', r).value.trim().toUpperCase(); syncCfg().lastApplied = 0; save(); closeSheet(); pullRemote(true); };
-    });
-  }
+
 
   // ---------------- utilidades ----------------
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -547,7 +552,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.0 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.1 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -558,9 +563,8 @@
     if (isAdmin()) {
       html += `<button class="item" data-act="pub"><div class="ic" style="background:var(--t-bg);color:var(--t)">${up}</div><div class="tx"><b>Publicar agora</b><span>${sc.pubError ? '<span style="color:#ef4444">' + esc(sc.pubError) + '</span>' : 'Publicação automática ligada · última: ' + when(sc.lastPublished)}</span></div>${ICONS.right}</button>`;
     }
-    html += `<button class="item" data-act="pull"><div class="ic">${refresh}</div><div class="tx"><b>Atualizar escala</b><span>${teamCode() ? 'Recebe a escala publicada · verificado: ' + when(sc.lastCheck) : 'Sem código da equipe'}</span></div>${ICONS.right}</button>`;
-    html += `<button class="item" data-act="synccfg"><div class="ic">${ICONS.edit}</div><div class="tx"><b>${isAdmin() ? 'Configuração de publicação' : 'Publicar escalas deste aparelho'}</b><span>Para quem lança as escalas (token do GitHub)</span></div>${ICONS.right}</button>`;
-    if (!CFG.code) html += `<button class="item" data-act="codecfg"><div class="ic">${ICONS.pin}</div><div class="tx"><b>Código da equipe</b><span>${sc.code ? 'Configurado' : 'Necessário para receber a escala'}</span></div>${ICONS.right}</button>`;
+    if (canRead()) html += `<button class="item" data-act="pull"><div class="ic">${refresh}</div><div class="tx"><b>Atualizar escala</b><span>Recebe a escala publicada · verificado: ${when(sc.lastCheck)}</span></div>${ICONS.right}</button>`;
+    if (CFG.publicKey && !canRead() || isAdmin()) html += `<button class="item" data-act="synccfg"><div class="ic">${ICONS.edit}</div><div class="tx"><b>${isAdmin() ? 'Publicação conectada' : 'Conectar publicação'}</b><span>${isAdmin() ? 'Suas escalas vão sozinhas para a equipe' : 'Uma vez só: depois tudo é automático'}</span></div>${ICONS.right}</button>`;
     return html;
   }
 
@@ -597,11 +601,10 @@
       case 'theme': db.theme = el.dataset.v; save(); applyTheme(); render(); break;
       case 'backup': exportBackup(); break;
       case 'restore': importBackup(); break;
-      case 'wipe': confirmSheet('Apagar tudo?', 'Equipes e nome fixado serão removidos só deste celular (a escala publicada não é apagada).', 'Apagar', () => { const sy = db.sync; db = Object.assign(EMPTY(), { theme: db.theme, sync: sy ? { token: sy.token, code: sy.code, lastApplied: Date.now() } : undefined }); save(); go('me'); }); break;
+      case 'wipe': confirmSheet('Apagar tudo?', 'Equipes e nome fixado serão removidos só deste celular (a escala publicada não é apagada).', 'Apagar', () => { const sy = db.sync; db = Object.assign(EMPTY(), { theme: db.theme, sync: sy ? { token: sy.token, lastApplied: Date.now() } : undefined }); save(); go('me'); }); break;
       case 'pub': publishRemote(true); break;
       case 'pull': pullRemote(true); break;
       case 'synccfg': syncSheet(); break;
-      case 'codecfg': codeSheet(); break;
       case 'tmode': ui.teamMode = el.dataset.v; render(); break;
       case 'wk': ui.weekStart = addISO(ui.weekStart, 7 * Number(el.dataset.d)); render(); break;
       case 'wktoday': ui.weekStart = null; render(); break;

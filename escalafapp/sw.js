@@ -1,5 +1,5 @@
 /* Service worker: deixa o app funcionando offline (iPhone/navegador). */
-const CACHE = 'escalafapp-v1';
+const CACHE = 'escalafapp-v2';
 const CORE = [
   './', './index.html', './css/app.css', './js/app.js', './js/engine.js', './js/ocr.js', './js/config.js',
   './vendor/tesseract.min.js', './vendor/worker.min.js',

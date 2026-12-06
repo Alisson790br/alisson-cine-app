@@ -298,3 +298,4 @@ tr.flag-name .nmcol { box-shadow: inset 3px 0 0 var(--fo); }
 .wc.c-NONE { color: var(--na); }
 table.grid th.wkend, table.grid td.wkend { background: color-mix(in srgb, var(--na) 9%, transparent); }
 table.grid th.wkstart, table.grid td.wkstart { border-left: 2px solid var(--line); }
+.btn { text-decoration: none; } .steps span { line-height: 1.45; }
