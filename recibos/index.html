@@ -64,7 +64,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .list .val{font-weight:700;font-size:14px;text-align:right;white-space:nowrap}
 .list .val small{display:block;font-weight:600;font-size:11px;color:var(--err)}
 .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;font-weight:700}
-.tag.Pago{background:var(--okbg);color:var(--ok)}.tag.Pendente{background:var(--warnbg);color:var(--warn)}.tag.Parcial{background:#e8f0fe;color:#2f5fc4}.tag.Cancelado{background:#8883;color:var(--mut)}.tag.Vencido{background:var(--errbg);color:var(--err)}
+.tag.Pago{background:var(--okbg);color:var(--ok)}.tag.Pendente{background:var(--warnbg);color:var(--warn)}.tag.Parcial{background:#e8f0fe;color:#2f5fc4}.tag.Cancelado{background:#8883;color:var(--mut)}.tag.Aguardando{background:var(--warnbg);color:var(--warn)}.tag.Aprovado{background:var(--okbg);color:var(--ok)}.tag.Recusado{background:var(--errbg);color:var(--err)}.tag.Conv{background:#e8f0fe;color:#2f5fc4}.tag.Vencido{background:var(--errbg);color:var(--err)}
 .empty{text-align:center;color:var(--mut);padding:30px 10px;font-size:14px}
 .tools{display:flex;gap:8px;margin-bottom:10px}
 .tools input{flex:2}.tools select{flex:1}
@@ -111,6 +111,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .modal .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--inp);border:1px solid var(--bd);border-radius:12px;padding:13px;margin-bottom:8px;font-size:15px;color:var(--txt);font-family:inherit}
 .modal .opt b{display:block}.modal .opt span{font-size:12px;color:var(--mut)}
 .modal .opt svg{width:26px;height:26px;color:var(--azul);flex:0 0 26px}
+.mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--azul);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.mic svg{width:42px;height:42px}
+.mic.on{background:#d03050;animation:pulso 1.4s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(208,48,80,.45)}70%{box-shadow:0 0 0 22px rgba(208,48,80,0)}100%{box-shadow:0 0 0 0 rgba(208,48,80,0)}}
+.vzi{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.vzi:last-child{border-bottom:0}.vzi b{white-space:nowrap}.vzi .sp{color:var(--warn);font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2733;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -136,7 +142,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .rc .kv span{color:#5b6b79;white-space:nowrap}
 .rc .kv b{font-weight:600;text-align:right}
 .rc .st{display:inline-block;padding:2px 10px;border-radius:20px;font-weight:700;font-size:11.5px}
-.rc .st.Pago{background:#e3f5ea;color:#13804a}.rc .st.Pendente{background:#fff1de;color:#a35b10}.rc .st.Parcial{background:#e5edfc;color:#2a55b0}.rc .st.Cancelado{background:#eee;color:#666}
+.rc .st.Aguardando{background:#fff1de;color:#a35b10}.rc .st.Aprovado{background:#e3f5ea;color:#13804a}.rc .st.Recusado{background:#fdeceb;color:#b3261e}.rc .st.Pago{background:#e3f5ea;color:#13804a}.rc .st.Pendente{background:#fff1de;color:#a35b10}.rc .st.Parcial{background:#e5edfc;color:#2a55b0}.rc .st.Cancelado{background:#eee;color:#666}
 .rc .cps{margin-top:12px;border:1px solid #d7e1e9;border-radius:8px;padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
 .rc .cps .lb{grid-column:1/-1}
 .rc .gar{display:flex;gap:10px;margin-top:12px}
@@ -195,6 +201,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 <main>
 <!-- ===== RECIBOS ===== -->
 <section id="vList">
+  <div class="seg" id="docSeg" style="margin-bottom:10px"><button data-d="rec" class="on">Recibos</button><button data-d="orc">Orçamentos</button></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Buscar cliente, nº, serviço">
     <select id="ord" aria-label="Ordenar"><option value="num">Nº ↓</option><option value="data">Data ↓</option><option value="valor">Valor ↓</option><option value="cli">Cliente A-Z</option></select>
@@ -245,6 +252,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
       <button class="btn sec" id="addItem">+ Item</button>
       <button class="btn sec" id="addFromCat">Do catálogo</button>
     </div>
+    <button class="btn sec block" id="addDesloc" style="margin-top:8px">+ Taxa de deslocamento</button>
     <div style="margin-top:12px">
       <div class="totbar"><span>Subtotal</span><b id="tSub">R$ 0,00</b></div>
       <div class="row" style="align-items:flex-end">
@@ -256,7 +264,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
     </div>
   </div>
 
-  <div class="card">
+  <div class="card hidden" id="cardOrc">
+    <h2>Orçamento</h2>
+    <div class="row">
+      <div><label>Válido até</label><input id="fValid" type="date"></div>
+      <div><label>Situação</label><select id="fOStatus"><option>Aguardando</option><option>Aprovado</option><option>Recusado</option></select></div>
+    </div>
+    <div class="small" id="fFala" style="margin-top:8px"></div>
+  </div>
+  <div class="card" id="cardPag">
     <h2>Pagamento</h2>
     <div class="seg" id="pModo"><button data-m="int">Pago à vista</button><button data-m="man">Parcial / várias</button><button data-m="pen">Não pago</button></div>
     <div id="pInt">
@@ -345,6 +361,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
       <div><label>Próximo nº de recibo</label><input id="cProx" inputmode="numeric"></div>
       <div><label>Cor do recibo</label><input id="cCor" type="color" style="height:43px;padding:4px"></div>
     </div>
+    <div class="row">
+      <div><label>Taxa de deslocamento padrão (R$)</label><input id="cTaxa" inputmode="decimal" placeholder="0,00"></div>
+      <div><label>Validade do orçamento (dias)</label><input id="cValid" inputmode="numeric"></div>
+    </div>
+    <label>Próximo nº de orçamento</label><input id="cProxOrc" inputmode="numeric">
     <label>Texto final padrão (opcional)</label><textarea id="cRodape" placeholder="Ex.: Obrigado pela preferência! Garantia não cobre mau uso."></textarea>
   </div>
   <button class="btn block" id="cfgSave" style="margin-bottom:12px">Salvar dados da empresa</button>
@@ -398,7 +419,46 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
   <div class="act">
     <button class="btn" id="pvShare">Enviar / Exportar</button>
     <button class="btn sec" id="pvPay">Registrar pagamento</button>
+    <button class="btn sec hidden" id="pvStatus">Aprovado / Recusado</button>
+    <button class="btn sec hidden" id="pvConv">Gerar recibo</button>
     <button class="btn sec" id="pvDup">Duplicar</button>
+  </div>
+</div>
+
+<!-- orçamento por voz -->
+<div class="sheet hidden" id="voz">
+  <div class="bar">
+    <button class="btn ghost" id="vzClose">‹ Voltar</button>
+    <div class="t">Orçamento por voz</div>
+    <button class="btn sec" id="vzManual" style="padding:8px 12px;min-height:38px">Digitar</button>
+  </div>
+  <div class="scroll" style="padding:12px 14px 20px;background:var(--bg)">
+    <div class="card" style="text-align:center;padding:18px 14px">
+      <button id="vzMic" class="mic" aria-label="Gravar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4M8 22h8"/></svg></button>
+      <div id="vzStatus" style="margin-top:10px;font-weight:600">Toque no microfone e fale o orçamento</div>
+      <div id="vzHint" class="small" style="margin-top:4px">Fale o cliente, os serviços com os valores, deslocamento, desconto e garantia.</div>
+    </div>
+    <div class="card">
+      <h2>O que você falou <button class="btn ghost" id="vzLimpar" style="font-size:13px;padding:4px 6px">Limpar</button></h2>
+      <textarea id="vzTxt" rows="5" placeholder="A fala aparece aqui. Também dá para digitar ou usar o microfone do teclado do iPhone."></textarea>
+    </div>
+    <div class="card"><h2>Orçamento montado</h2><div id="vzRes"></div></div>
+    <details class="card small"><summary style="font-weight:700;color:var(--azul2)">Exemplo de como falar</summary>
+      <p>“Cliente Maria da Silva, telefone 82 98888 7777. Limpeza de ar-condicionado, 2 unidades a 150 reais cada. Troca do capacitor, 80 reais. Com taxa de deslocamento. Desconto de 10%. Garantia de 90 dias. Validade 7 dias.”</p>
+      <p>Dicas: diga o valor logo depois de cada serviço. “cada” = preço por unidade. “com deslocamento” usa a taxa padrão da empresa; “deslocamento 30 reais” usa o valor falado; “sem deslocamento” não cobra. Serviços sem valor puxam o preço do catálogo, se existir.</p>
+    </details>
+  </div>
+  <div class="act"><button class="btn" id="vzOk">Revisar e salvar orçamento</button></div>
+</div>
+
+<!-- página do cliente (link de aprovação) -->
+<div class="sheet hidden" id="viewer" style="background:var(--bg)">
+  <div class="bar"><div class="t" id="vwTitle">Orçamento</div></div>
+  <div class="scroll" id="vwScroll"><div id="vwAviso" style="padding:0 12px"></div><div id="vwDoc"></div></div>
+  <div class="act">
+    <button class="btn wa" id="vwOk">Aprovar orçamento</button>
+    <button class="btn del" id="vwNo">Recusar</button>
+    <button class="btn sec" id="vwPdf">Baixar PDF</button>
   </div>
 </div>
 
@@ -407,6 +467,180 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 <div id="printArea"></div>
 <div class="toast" id="toast"></div>
 
+<script>/* ===== Interpretador de fala -> orçamento ===== */
+const PF=(()=>{
+const ACC={"á":"a","à":"a","â":"a","ã":"a","ä":"a","é":"e","ê":"e","è":"e","ë":"e","í":"i","ì":"i","î":"i","ï":"i","ó":"o","ò":"o","ô":"o","õ":"o","ö":"o","ú":"u","ù":"u","û":"u","ü":"u","ç":"c","ñ":"n"};
+/* minúsculas sem acento, mantendo o MESMO comprimento (posições batem com o texto original) */
+const low=s=>{let o="";for(const ch of s){const l=ch.toLowerCase();o+=(ACC[l]||(l.length===1?l:ch))}return o};
+const NW={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezasseis:16,dezessete:17,dezoito:18,dezenove:19,
+  vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,duzentas:200,trezentos:300,trezentas:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900,mil:1000};
+/* "cento e cinquenta reais" -> "150 reais"; "doze mil btus" -> "12000 btus" */
+function numerosPorExtenso(t){
+  t=t.replace(/\b(\d+)\s+mil\b/gi,(m,n)=>String(+n*1000));
+  const tk=t.split(/(\s+|[,.;:!?()\/])/);const out=[];let i=0;
+  const isN=w=>w&&Object.prototype.hasOwnProperty.call(NW,low(w));
+  while(i<tk.length){
+    if(isN(tk[i])){
+      let j=i,words=[],last=i;
+      while(j<tk.length){
+        if(isN(tk[j])){words.push(low(tk[j]));last=j;j++;continue}
+        if(/^\s+$/.test(tk[j]||"")){j++;continue}
+        if(low(tk[j]||"")==="e"){let k=j+1;while(k<tk.length&&/^\s+$/.test(tk[k]))k++;if(isN(tk[k])){j=k;continue}}
+        break}
+      let total=0,cur=0;for(const w of words){const v=NW[w];if(v===1000){total+=(cur||1)*1000;cur=0}else cur+=v}
+      out.push(String(total+cur));i=last+1;
+    }else{out.push(tk[i]);i++}
+  }
+  return out.join("").replace(/\b(\d+)\s+mil\b/gi,(m,n)=>String(+n*1000));
+}
+const NUM="(\\d{1,3}(?:\\.\\d{3})+(?!\\d)|\\d+)(?:[,.](\\d{1,2})(?!\\d))?";
+const toNum=(a,b)=>parseFloat(String(a).replace(/\./g,"")+(b?"."+(b.length===1?b+"0":b):""));
+const UNID="(?:mil|btus?|kg|quilos?|litros?|metros?|m|cm|mm|polegadas?|dias?|meses|mes|anos?|unidades?|vezes|x|%|por ?cento|horas?|v|volts?|w|watts?|amperes?)";
+const STOP_NOME=new Set("telefone fone celular whatsapp zap numero endereco mora rua avenida servico servicos orcamento para vai quer precisa garantia desconto taxa deslocamento visita limpeza troca instalacao manutencao conserto revisao carga peca pecas item mais valor no na com sem o a e que do aparelho ar maquina geladeira lavadora split".split(" "));
+const CONEC=new Set(["da","de","do","dos","das"]);
+function fmtPrazo(n,u){n=+n;if(/^ano/.test(u))return n+(n===1?" ano":" anos");if(/^mes/.test(u))return n+(n===1?" mês":" meses");return n+(n===1?" dia":" dias")}
+function titulo(s){return s.split(" ").filter(Boolean).map((w,i)=>CONEC.has(w.toLowerCase())&&i>0?w.toLowerCase():w[0].toUpperCase()+w.slice(1).toLowerCase()).join(" ")}
+function limpaDesc(s){
+  let d=s.replace(/\s+/g," ").trim();let prev;
+  do{prev=d;
+    d=d.replace(/^[\s,:;\-–]+/,"").replace(/[\s,:;\-–]+$/,"");
+    d=d.replace(/^(?:de|do|da|dos|das|e|mais|tambem|também|entao|então|ai|aí|depois|o|a|os|as|vai ser|vamos fazer|vou fazer|vai fazer|fazer|tem que fazer|precisa de|precisa|tem|com|vou cobrar|cobrar|cobro|vou fazer por|servico de|serviço de|servico|serviço|item|orcamento|orçamento|ok|bom|pronto|certo|então)(?:\s+|$)/i,"");
+    d=d.replace(/\s+(?:por|de|a|no valor de|valor de|valor|custando|custa|que fica|fica em|fica|sai por|sai a|sai|ficou|é|e|r\$|cada|cada um|cada uma|o total|total|no total|que é|que e|com|orcamento|orçamento|ok|pronto)$/i,"");
+  }while(d!==prev);
+  d=d.replace(/\bcada (?:um|uma)\b|\bcada\b/gi,"").replace(/\s+/g," ").trim().replace(/\b(d[aeo]s?)\s+(d[aeo]s?)\b/gi,"$2");
+  return d?d[0].toUpperCase()+d.slice(1):"";
+}
+function porCatalogo(desc,cat){
+  const tk=low(desc).split(/[^a-z0-9]+/).filter(w=>w.length>=3);if(!tk.length||!cat||!cat.length)return null;
+  let best=null,bs=0;
+  for(const p of cat){const pt=new Set(low(p.desc).split(/[^a-z0-9]+/).filter(w=>w.length>=3));if(!pt.size)continue;
+    const hit=tk.filter(w=>pt.has(w)).length;const s=hit/Math.max(tk.length,Math.min(pt.size,tk.length+1));
+    if(s>bs){bs=s;best=p}}
+  return bs>=0.6?best:null;
+}
+
+function parse(texto,opt={}){
+  const res={cliente:"",tel:"",end:"",itens:[],desc:0,descTipo:"v",acr:0,garServ:"",garPeca:"",validade:0,desloc:null,avisos:[]};
+  if(!texto||!texto.trim())return res;
+  let T=numerosPorExtenso(" "+texto.replace(/\s+/g," ")+" ");
+  T=T.replace(/R\s?\$\s*/gi,"R$ ");
+  let L=low(T);
+  const spans=[];
+  const tomar=(re,fn)=>{re.lastIndex=0;let m;const g=re.global;while((m=re.exec(L))){if(spans.some(s=>m.index<s[1]&&m.index+m[0].length>s[0])){if(!g)break;continue}
+      const r=fn(m);if(r!==false)spans.push([m.index,m.index+m[0].length]);if(!g)break}};
+  /* telefone */
+  tomar(/\b(?:telefone|fone|celular|whatsapp|zap|numero|contato)\s*(?:e|é|:|dele|dela|do cliente|da cliente)?\s*((?:\+?55\s*)?\(?\d[\d\s().-]{7,18}\d)/g,m=>{
+    let d=m[1].replace(/\D/g,"");if(d.startsWith("55")&&d.length>11)d=d.slice(2);if(d.length<8||d.length>11)return false;
+    res.tel=d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d;});
+  /* cliente */
+  tomar(/\b(?:cliente|nome do cliente|nome da cliente|para (?:o |a )?(?:senhor|senhora|seu|dona|sr|sra)|pro (?:senhor|seu)|pra (?:senhora|dona))\s*(?:e|é|eh|:|chamad[oa]|se chama)?\s+/g,m=>{
+    let i=m.index+m[0].length;const ws=[];const re=/[a-z']+/y;
+    while(ws.length<6){while(L[i]===" ")i++;re.lastIndex=i;const w=re.exec(L);if(!w)break;const word=w[0];
+      if(STOP_NOME.has(word)&&!(CONEC.has(word)&&ws.length))break;
+      if(word.length<2&&!CONEC.has(word))break;ws.push([i,i+word.length]);i+=word.length;if(/[,.;:!?\d]/.test(L[i]||""))break}
+    while(ws.length&&CONEC.has(L.slice(ws[ws.length-1][0],ws[ws.length-1][1])))ws.pop();
+    if(!ws.length)return false;
+    res.cliente=titulo(T.slice(ws[0][0],ws[ws.length-1][1]));spans.push([m.index,ws[ws.length-1][1]]);return false;});
+  /* endereço (só quando dito "endereço" ou "mora") */
+  tomar(/\b(?:endereco|o endereco e|mora na|mora no|mora em)\s*(?:e|é|:)?\s+/g,m=>{
+    let i=m.index+m[0].length,end=i;const stop=/^(?:telefone|fone|celular|servico|garantia|desconto|taxa|deslocamento|limpeza|troca|instalacao|manutencao|conserto|revisao|carga|cliente|valor|orcamento|vai|precisa)\b/;
+    let n=0;while(i<L.length&&n<14){if(/[.;!?]/.test(L[i]))break;const rest=L.slice(i);if(n>0&&stop.test(rest.trimStart()))break;const w=/^\s*\S+/.exec(rest);if(!w)break;i+=w[0].length;end=i;n++}
+    const s=T.slice(m.index+m[0].length,end).replace(/[,\s]+$/,"").trim();if(s.length<3)return false;res.end=s[0].toUpperCase()+s.slice(1);spans.push([m.index,end]);return false;});
+  /* garantias */
+  const PZ="(\\d+)\\s*(dias?|meses|mes|anos?)";
+  tomar(new RegExp("\\bgarantia (?:do |de |no )?servico[s]?\\s*(?:de |e |é |:)?\\s*"+PZ,"g"),m=>{res.garServ=fmtPrazo(m[1],m[2])});
+  tomar(new RegExp("\\bgarantia (?:da |de |na )?peca[s]?\\s*(?:de |e |é |:)?\\s*"+PZ,"g"),m=>{res.garPeca=fmtPrazo(m[1],m[2])});
+  tomar(new RegExp("\\b"+PZ+"\\s*de garantia(?: (?:do |de |no )?servico)?","g"),m=>{const p=fmtPrazo(m[1],m[2]);if(/servico/.test(m[0]))res.garServ=p;else{res.garServ=res.garServ||p;res.garPeca=res.garPeca||p}});
+  tomar(new RegExp("\\bgarantia\\s*(?:de |e |é |:)?\\s*"+PZ,"g"),m=>{const p=fmtPrazo(m[1],m[2]);res.garServ=res.garServ||p;res.garPeca=res.garPeca||p});
+  tomar(/\bsem garantia\b/g,()=>{res.garServ="Sem garantia";res.garPeca="Sem garantia"});
+  /* validade */
+  tomar(/\b(?:validade(?: do orcamento)?|orcamento valido por|valido por|vale por)\s*(?:de |e |é |:)?\s*(\d+)\s*dias?/g,m=>{res.validade=+m[1]});
+  /* desconto */
+  tomar(new RegExp("\\bdesconto\\s*(?:de |:)?\\s*(?:r\\$\\s*)?"+NUM+"\\s*(%|por ?cento|reais|real)?","g"),m=>{const v=toNum(m[1],m[2]);if(m[3]&&/%|cento/.test(m[3])){res.desc=Math.min(100,v);res.descTipo="p"}else{res.desc=v;res.descTipo="v"}});
+  tomar(new RegExp("\\b"+NUM+"\\s*(%|por ?cento|reais|real) de desconto","g"),m=>{const v=toNum(m[1],m[2]);if(/%|cento/.test(m[3])){res.desc=Math.min(100,v);res.descTipo="p"}else{res.desc=v;res.descTipo="v"}});
+  /* deslocamento */
+  tomar(/\b(?:sem|nao cobrar|nao vou cobrar|isento de|isencao de|nao tem)\s+(?:a\s+)?(?:taxa de\s+)?(?:deslocamento|visita|locomocao)\b/g,()=>{res.desloc={sem:true}});
+  if(!res.desloc)tomar(new RegExp("\\b(?:(?:com|mais|e|cobrar|cobra|cobro)\\s+(?:a\\s+)?)?(?:taxa de deslocamento|taxa do deslocamento|deslocamento|taxa de visita|visita tecnica|taxa de locomocao|locomocao)(?:\\s+(?:de|e|é|fica|fica em|vai ser|no valor de|custa|cobrado|cobrada)\\b|\\s*:)*\\s*(?:r\\$\\s*)?(?:"+NUM+"\\s*(?:reais|real)?)?","g"),m=>{
+    if(res.desloc)return false;res.desloc={valor:m[1]!==undefined?toNum(m[1],m[2]):null}});
+  /* acréscimo */
+  tomar(new RegExp("\\bacrescimo\\s*(?:de |:)?\\s*(?:r\\$\\s*)?"+NUM+"\\s*(?:reais|real)?","g"),m=>{res.acr=toNum(m[1],m[2])});
+
+  /* apaga trechos já usados (mesmo comprimento) */
+  let Tr=T.split(""),Lr=L.split("");spans.forEach(([a,b])=>{for(let k=a;k<b;k++){Tr[k]="§";Lr[k]="§"}});Tr=Tr.join("");Lr=Lr.join("");
+  /* preços */
+  const money=[];
+  const add=(re,f)=>{let m;re.lastIndex=0;while((m=re.exec(Lr))){const x=f(m);if(x)money.push(x)}};
+  add(new RegExp("r\\$\\s*"+NUM+"(?:\\s*(?:reais|real))?(?:\\s*e\\s*(\\d{1,2})\\s*centavos?)?","g"),m=>({a:m.index,b:m.index+m[0].length,v:toNum(m[1],m[2])+(m[3]?+m[3]/100:0)}));
+  add(new RegExp("(?<![\\d,.])"+NUM+"\\s*(?:reais|real|contos?|pila)\\b(?:\\s*e\\s*(\\d{1,2})\\s*centavos?)?","g"),m=>({a:m.index,b:m.index+m[0].length,v:toNum(m[1],m[2])+(m[3]?+m[3]/100:0)}));
+  add(new RegExp("\\b(?:por|valor de|no valor de|custa|custando|fica em|fica por|fica|ficou|sai por|sai a|sai|cobro|cobrar|cobra|preco de|preco|e de|vai ser)\\s+"+NUM+"(?!\\s*"+UNID+"\\b)(?!\\d|[,.]\\d)","g"),m=>{const s=m[0].search(/\d/);return{a:m.index+s,b:m.index+m[0].length,v:toNum(m[1],m[2])}});
+  add(new RegExp("(?<![\\d,.])"+NUM+"(?=\\s*(?:cada|por unidade|a unidade)\\b)","g"),m=>({a:m.index,b:m.index+m[0].length,v:toNum(m[1],m[2])}));
+  add(new RegExp("(?<=[a-z]\\s)"+NUM+"(?=\\s*(?:[,;.](?!\\d)|§|$|\\s+(?:e|mais|tambem)\\s))","g"),m=>{const v=toNum(m[1],m[2]);
+    if(v<5||v>20000||[7000,9000,12000,18000,22000,24000,30000,36000,48000,60000].includes(v))return null;return{a:m.index,b:m.index+m[0].length,v}});
+  money.sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
+  const mon=[];money.forEach(m=>{if(!mon.length||m.a>=mon[mon.length-1].b)mon.push(m);else if(m.b>mon[mon.length-1].b&&m.a===mon[mon.length-1].a)mon[mon.length-1]=m});
+  const SEP=/[.;!?\n§]+|\b(?:mais|e tambem|tambem|depois|outro servico|outra coisa|alem disso|e outro|e outra)\b/g;
+  const partes=(a,b)=>{const L2=Lr.slice(a,b),out=[];let last=0,m;SEP.lastIndex=0;while((m=SEP.exec(L2))){out.push([a+last,a+m.index]);last=m.index+m[0].length}out.push([a+last,b]);return out};
+  const temLetra=s=>/[a-zà-ú]{3,}/i.test(s);
+  const itens=[];
+  const novoItem=(a,b,preco,unWord)=>{
+    const raw=Tr.slice(a,b),rl=Lr.slice(a,b);if(!temLetra(raw.replace(/§/g," "))&&preco==null)return;
+    let qtd=1,unit=false;
+    /* quantidade no meio: "2 unidades", "3 vezes", "3 metros" (quando o preço é por metro) */
+    const uw=unWord?unWord.replace(/s$/,""):"";
+    const qm=new RegExp("\\b(\\d+(?:,\\d+)?)\\s*(unidades?|aparelhos?|pecas?|vezes|x"+(uw?"|"+uw+"s?":"")+")\\b").exec(rl);
+    if(qm){const n=parseFloat(qm[1].replace(",","."));if(n>0&&n<=1000){qtd=n;if(/vezes|^x$/.test(qm[2])||uw)unit=true;
+      const r2=raw.slice(0,qm.index)+" ".repeat(qm[0].length)+raw.slice(qm.index+qm[0].length);
+      return pushItem(r2,rl,qtd,preco,unit,null,uw&&qm[2].startsWith(uw)?uw:"")}}
+    const q=/^[\s,]*(?:e |mais |tambem |o |a )*(\d+(?:,\d+)?)\s*(x\s+|vezes\s+)?(?!\s*(?:mil|btus?|kg|quilos?|litros?|metros?|m|cm|mm|polegadas?|v|volts?|w|watts?|%|reais|real|horas?|dias?|meses|anos?)\b)(?=[a-z])/.exec(rl);
+    return pushItem(raw,rl,qtd,preco,unit,q)};
+  const pushItem=(raw,rl,qtd,preco,unit,q,sufixo)=>{
+    let d=raw;
+    if(q){const n=parseFloat(q[1].replace(",","."));if(n>0&&n<=100){qtd=n;d=" ".repeat(q[0].length)+raw.slice(q[0].length)}}
+    if(/\bcada\b|\bpor unidade\b|\ba unidade\b|\bpor aparelho\b|\bpor peca\b/.test(rl))unit=true;
+    let desc=limpaDesc(d.replace(/§/g," "));
+    if(desc&&sufixo)desc+=` (${sufixo==="peca"?"peça":sufixo})`;
+    itens.push({desc,qtd,preco,unit});
+  };
+  let prev=0;
+  mon.forEach(m=>{
+    const ps=partes(prev,m.a);ps.slice(0,-1).forEach(([a,b])=>novoItem(a,b,null));
+    let [a,b]=ps[ps.length-1];
+    let after=m.b;const cada=/^\s*(?:cada(?: um| uma)?|por unidade|a unidade|por aparelho|por peca|(?:o|por|cada) (metro|ponto|hora|kg|quilo|litro|unidade|aparelho|peca)s?)\b/.exec(Lr.slice(m.b));
+    if(cada)after=m.b+cada[0].length;
+    if(!temLetra(limpaDesc(Tr.slice(a,b).replace(/§/g," ")))){ /* descrição depois do preço: "cobrar 200 pela instalação" */
+      const p2=partes(after,Lr.length)[0];a=p2[0];b=p2[1];
+      const nx=mon.find(x=>x.a>=after);if(nx&&nx.a<b)b=nx.a; /* não engolir o próximo preço */
+      const ee=/\s+e\s+(?:a|o|as|os)\s+/.exec(Lr.slice(a,b));if(ee)b=a+ee.index;
+      const lead=/^\s*(?:pela|pelo|pra|para|na|no|da|do|de|em)\s+/.exec(Lr.slice(a,b));if(lead)a+=lead[0].length;
+      after=b}
+    novoItem(a,b,m.v,cada&&cada[1]);if(cada)itens[itens.length-1].unit=true;
+    prev=after;
+  });
+  partes(prev,Lr.length).forEach(([a,b])=>novoItem(a,b,null));
+  /* finaliza itens */
+  itens.forEach(it=>{
+    if(it.preco==null&&/^(?:com|orcamento|ok|pronto|isso|tudo|total|certo|bom|entao|so|só|metro|unidade|cada|e|o|a)$/.test(low(it.desc)))it.desc="";
+    if(!it.desc)it.desc=it.preco!=null?"Serviço":"";
+    if(!it.desc)return;
+    let preco=it.preco,fonte="";
+    if(preco==null){const c=porCatalogo(it.desc,opt.catalogo);if(c){preco=c.preco;fonte="catálogo";if(low(c.desc).length>low(it.desc).length)it.desc=c.desc}}
+    let qtd=it.qtd,unitP=preco||0;
+    if(preco!=null&&qtd>1&&!it.unit&&fonte!=="catálogo"){ /* "2 limpezas por 300" = total 300 */
+      const u=Math.round(preco/qtd*100)/100;if(Math.abs(u*qtd-preco)<0.005)unitP=u;else{unitP=preco;it.desc=qtd+"x "+it.desc;qtd=1}}
+    res.itens.push({desc:it.desc,det:"",qtd,preco:Math.round(unitP*100)/100,semPreco:preco==null,fonte});
+    if(preco==null)res.avisos.push(`Sem valor: “${it.desc}” — preencha na revisão`);
+  });
+  if(res.desloc&&!res.desloc.sem){
+    let v=res.desloc.valor;if(v==null){v=+opt.taxaDesloc||0;if(!v)res.avisos.push("Taxa de deslocamento sem valor — defina o padrão na aba Empresa ou preencha na revisão");else res.avisos.push(`Taxa de deslocamento: usado o valor padrão ${v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}`)}
+    res.itens.push({desc:"Taxa de deslocamento",det:"",qtd:1,preco:v,desloc:true,semPreco:!v,fonte:res.desloc.valor==null?"padrão":""});
+  }
+  if(!res.itens.length)res.avisos.push("Nenhum serviço com valor reconhecido ainda. Ex.: “limpeza do ar condicionado 150 reais”.");
+  return res;
+}
+return{parse,numerosPorExtenso,low};
+})();
+if(typeof module!=="undefined")module.exports=PF;
+</script>
 <script>
 "use strict";
 {
@@ -453,13 +687,13 @@ function extenso(v){const ct=Math.round((+v||0)*100),r=Math.floor(ct/100),c=ct%1
   if(c>0)s+=(s?" e ":"")+inteiro(c)+(c===1?" centavo":" centavos");return s||"zero real"}
 
 /* ===== dados ===== */
-const EMP_BASE={nome:"",resp:"",tel:"",doc:"",end:"",email:"",insta:"",seg:"",pix:"",garServ:"90 dias",garPeca:"90 dias",prox:1,logo:"",logoEscuro:false,sig:"",useSig:false,cor:"#0b7fc1",rodape:""};
+const EMP_BASE={proxOrc:1,taxaDesloc:0,validadeOrc:7,nome:"",resp:"",tel:"",doc:"",end:"",email:"",insta:"",seg:"",pix:"",garServ:"90 dias",garPeca:"90 dias",prox:1,logo:"",logoEscuro:false,sig:"",useSig:false,cor:"#0b7fc1",rodape:""};
 const EMP_PADRAO={
   jadiel:{...EMP_BASE,id:"jadiel",nome:"DELL Refrigeração e Climatização",resp:"Jadiel Alcântara",tel:"(82) 99340-1090 (WhatsApp)",end:"Conjunto Lucila Toledo, Rua Um, Quadra B, nº 3",email:"jadiel.f.alcantara@hotmail.com",seg:"Refrigeração",prox:214,logo:DEFAULT_LOGO,cor:"#0b7fc1"},
   joab:{...EMP_BASE,id:"joab",nome:"JOAB Refrigeração",resp:"Joab Alcântara",tel:"(82) 98869-0472",end:"Av. Belmiro Amorim, 28",insta:"@joab_refrigacao",seg:"Manutenção geral de lavadoras, geladeiras e ar-condicionado",prox:215,logo:JOAB_LOGO,logoEscuro:true,cor:"#4b4fd1"}};
 const APP_PADRAO={tema:"auto",autoCat:true,camposUsados:[],ultBackup:""};
 /* S = armazenamento real (todas as empresas). DB = visão da empresa ativa. */
-let S={v:3,ativa:"jadiel",empresas:[{...EMP_PADRAO.jadiel},{...EMP_PADRAO.joab}],app:{...APP_PADRAO},recibos:[],clientes:[],produtos:[]};
+let S={v:3,ativa:"jadiel",empresas:[{...EMP_PADRAO.jadiel},{...EMP_PADRAO.joab}],app:{...APP_PADRAO},recibos:[],orcs:[],clientes:[],produtos:[]};
 let storageOK=true;
 function visao(nome){
   const arr=S[nome].filter(x=>x.empresaId===S.ativa);
@@ -472,6 +706,7 @@ const DB={
   get app(){return S.app},
   get recibos(){return visao("recibos")},set recibos(v){S.recibos=S.recibos.filter(x=>x.empresaId!==S.ativa).concat(v)},
   get clientes(){return visao("clientes")},set clientes(v){S.clientes=S.clientes.filter(x=>x.empresaId!==S.ativa).concat(v)},
+  get orcs(){return visao("orcs")},set orcs(v){S.orcs=S.orcs.filter(x=>x.empresaId!==S.ativa).concat(v)},
   get produtos(){return visao("produtos")},set produtos(v){S.produtos=S.produtos.filter(x=>x.empresaId!==S.ativa).concat(v)}
 };
 function migrarV1(o){return{cfg:o.cfg||{},recibos:(o.recibos||[]).map(r=>({...r,cancelado:r.status==="Cancelado",campos:[],desc:0,descTipo:"v",acr:0})),clientes:[],produtos:[]}}
@@ -480,12 +715,12 @@ function deV2(d){ /* formato de 1 empresa (v1/v2) -> v3, tudo para a DELL/Jadiel
   const c=d.cfg||{};const ap={...APP_PADRAO,tema:c.tema||"auto",autoCat:c.autoCat!==false,camposUsados:c.camposUsados||[],ultBackup:c.ultBackup||""};
   const jad={...EMP_PADRAO.jadiel};["nome","resp","tel","doc","end","email","seg","pix","garServ","garPeca","prox","logo","sig","useSig","cor","rodape"].forEach(k=>{if(c[k]!==undefined)jad[k]=c[k]});
   const tag=a=>(a||[]).map(x=>({...x,empresaId:x.empresaId||"jadiel"}));
-  return{v:3,ativa:"jadiel",empresas:[jad,{...EMP_PADRAO.joab}],app:ap,recibos:tag(d.recibos),clientes:tag(d.clientes),produtos:tag(d.produtos)};
+  return{v:3,ativa:"jadiel",empresas:[jad,{...EMP_PADRAO.joab}],app:ap,recibos:tag(d.recibos),orcs:tag(d.orcs),clientes:tag(d.clientes),produtos:tag(d.produtos)};
 }
 function load(){
   try{
     const r3=localStorage.getItem(KEY3);
-    if(r3){const d=JSON.parse(r3);S={...S,...d,app:{...APP_PADRAO,...(d.app||{})},empresas:(d.empresas||[]).map(e=>({...EMP_BASE,...e}))};if(!S.empresas.length)S.empresas=[{...EMP_PADRAO.jadiel}];if(!S.empresas.some(e=>e.id===S.ativa))S.ativa=S.empresas[0].id;return}
+    if(r3){const d=JSON.parse(r3);S={...S,...d,app:{...APP_PADRAO,...(d.app||{})},empresas:(d.empresas||[]).map(e=>({...EMP_BASE,...e})),orcs:d.orcs||[]};if(!S.empresas.length)S.empresas=[{...EMP_PADRAO.jadiel}];if(!S.empresas.some(e=>e.id===S.ativa))S.ativa=S.empresas[0].id;return}
     const r2=localStorage.getItem(KEY)||localStorage.getItem(OLDKEY);
     if(r2){S=deV2(JSON.parse(r2));save()}
   }catch(e){storageOK=false}
@@ -498,10 +733,14 @@ const subTot=r=>r2((r.itens||[]).reduce((a,i)=>a+r2((+i.qtd||0)*(+i.preco||0)),0
 const descVal=r=>{const s=subTot(r),d=+r.desc||0;return r2(Math.min(s,r.descTipo==="p"?s*d/100:d))};
 const total=r=>r2(Math.max(0,subTot(r)-descVal(r)+(+r.acr||0)));
 const pago=r=>r2((r.pags||[]).reduce((a,p)=>a+(+p.valor||0),0));
-const saldo=r=>r.cancelado?0:r2(Math.max(0,total(r)-pago(r)));
-function status(r){if(r.cancelado)return"Cancelado";const t=total(r),p=pago(r);if(p>=t-0.004&&(t>0||p>0))return"Pago";if(p>0)return"Parcial";return"Pendente"}
-const vencido=r=>{const s=status(r);return(s==="Pendente"||s==="Parcial")&&r.venc&&r.venc<hoje()};
-function proxNumero(){const max=DB.recibos.reduce((m,r)=>Math.max(m,parseInt(r.num)||0),0);return Math.max(parseInt(DB.cfg.prox)||1,max+1)}
+const isOrc=r=>!!r&&r.tipo==="orc";
+let DOC="rec";
+const col=tp=>tp==="orc"?DB.orcs:DB.recibos;
+const saldo=r=>isOrc(r)||r.cancelado?0:r2(Math.max(0,total(r)-pago(r)));
+function status(r){if(isOrc(r))return r.status||"Aguardando";if(r.cancelado)return"Cancelado";const t=total(r),p=pago(r);if(p>=t-0.004&&(t>0||p>0))return"Pago";if(p>0)return"Parcial";return"Pendente"}
+const vencido=r=>{if(isOrc(r))return status(r)==="Aguardando"&&r.validade&&r.validade<hoje();const s=status(r);return(s==="Pendente"||s==="Parcial")&&r.venc&&r.venc<hoje()};
+function proxNumero(tp=DOC){const max=col(tp).reduce((m,r)=>Math.max(m,parseInt(r.num)||0),0);return Math.max(parseInt(DB.cfg[tp==="orc"?"proxOrc":"prox"])||1,max+1)}
+const addDias=(iso,n)=>{const[y,m,d]=(iso||hoje()).split("-").map(Number);return isoLocal(new Date(y,m-1,d+(+n||0)))};
 const recibosDoCliente=c=>DB.recibos.filter(r=>r.clienteId===c.id||(!r.clienteId&&norm(r.cliente)===norm(c.nome)));
 const saldoCliente=c=>r2(recibosDoCliente(c).reduce((a,r)=>a+saldo(r),0));
 
@@ -528,59 +767,75 @@ const TITULOS={vList:"Recibos",vForm:"Novo recibo",vCli:"Clientes",vProd:"Catál
 function show(v){
   view=v;["vList","vForm","vCli","vProd","vRel","vCfg"].forEach(id=>$("#"+id).classList.toggle("hidden",id!==v));
   $$("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v||(v==="vForm"&&b.dataset.v==="vList")));
-  $("#hdTitle").textContent=v==="vForm"&&editing?"Editar recibo":TITULOS[v];
+  const nm=F&&F.tipo==="orc"?"orçamento":"recibo";
+  $("#hdTitle").textContent=v==="vForm"?(editing?"Editar ":"Novo ")+nm:v==="vList"?(DOC==="orc"?"Orçamentos":"Recibos"):TITULOS[v];
   $("#hdPlus").classList.toggle("hidden",!["vList","vCli","vProd"].includes(v));
   window.scrollTo(0,0);
 }
-async function sairDoForm(){if(view==="vForm"&&formSujo){return ask("Sair sem salvar o recibo?","Sair sem salvar",true)}return true}
+async function sairDoForm(){if(view==="vForm"&&formSujo){return ask("Sair sem salvar?","Sair sem salvar",true)}return true}
 $$("nav.tabs button").forEach(b=>b.onclick=async()=>{
   if(!(await sairDoForm()))return;formSujo=false;
   const v=b.dataset.v;
   if(v==="vList")renderList();if(v==="vCli")renderCli();if(v==="vProd")renderProd();if(v==="vRel")renderRel();if(v==="vCfg")fillCfg();
   show(v);
 });
-$("#hdPlus").onclick=()=>{if(view==="vList")novo();else if(view==="vCli")formCliente();else if(view==="vProd")formProduto()};
+$("#hdPlus").onclick=()=>{if(view==="vList"){if(DOC==="orc")abrirVoz();else novo()}else if(view==="vCli")formCliente();else if(view==="vProd")formProduto()};
 
 /* ===== lista de recibos ===== */
 let filtroSt="Todos";
 function renderList(){
-  const sts=["Todos","Pago","Pendente","Parcial","Vencido","Cancelado"];
+  const orc=DOC==="orc",C=col(DOC);
+  $$("#docSeg button").forEach(b=>b.classList.toggle("on",b.dataset.d===DOC));
+  const sts=orc?["Todos","Aguardando","Aprovado","Recusado","Vencido"]:["Todos","Pago","Pendente","Parcial","Vencido","Cancelado"];
+  if(!sts.includes(filtroSt))filtroSt="Todos";
   $("#fStat").innerHTML=sts.map(s=>`<button class="chip ${s===filtroSt?"on":""}" data-s="${s}">${s}</button>`).join("");
   $$("#fStat .chip").forEach(c=>c.onclick=()=>{filtroSt=c.dataset.s;renderList()});
   const q=norm($("#q").value),o=$("#ord").value;
-  let arr=DB.recibos.filter(r=>{
+  let arr=C.filter(r=>{
     if(filtroSt==="Vencido"&&!vencido(r))return false;
     if(!["Todos","Vencido"].includes(filtroSt)&&status(r)!==filtroSt)return false;
     return!q||norm([r.num,r.cliente,...(r.itens||[]).map(i=>i.desc),...(r.campos||[]).map(c=>c.v)].join(" ")).includes(q)});
   const cmp={num:(a,b)=>(parseInt(b.num)||0)-(parseInt(a.num)||0),data:(a,b)=>(b.data||"").localeCompare(a.data||"")||(b.criado||"").localeCompare(a.criado||""),valor:(a,b)=>total(b)-total(a),cli:(a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR")}[o];
   arr.sort(cmp);
-  $("#list").innerHTML=arr.length?arr.map(r=>{const s=status(r),sl=saldo(r);return`<div class="r" data-id="${r.id}"><div class="num">Nº ${esc(r.num)}</div><div class="info"><b>${esc(r.cliente)}</b><span>${fmtCurta(r.data)} · <span class="tag ${s}">${s}</span>${vencido(r)?' <span class="tag Vencido">Vencido</span>':""}</span></div><div class="val">${brl(total(r))}${sl>0?`<small>falta ${brl(sl)}</small>`:""}</div></div>`}).join("")
-   :`<div class="empty">${DB.recibos.length?"Nenhum recibo encontrado.":"Nenhum recibo ainda.<br>Toque em <b>+ Novo</b> para criar o primeiro."}</div>`;
-  $$("#list .r").forEach(el=>el.onclick=()=>preview(DB.recibos.find(r=>r.id===el.dataset.id)));
-  const ativos=DB.recibos.filter(r=>!r.cancelado);
-  $("#listInfo").textContent=storageOK?(DB.recibos.length?`${arr.length} de ${DB.recibos.length} recibo(s) · a receber ${brl(ativos.reduce((a,r)=>a+saldo(r),0))}`:""):"⚠️ O navegador está bloqueando o armazenamento (modo privado?). Nada será salvo.";
+  const nome=orc?"orçamento":"recibo";
+  $("#list").innerHTML=arr.length?arr.map(r=>{const s=status(r),sl=saldo(r);return`<div class="r" data-id="${r.id}"><div class="num">Nº ${esc(r.num)}</div><div class="info"><b>${esc(r.cliente)}</b><span>${fmtCurta(r.data)} · <span class="tag ${s}">${s}</span>${vencido(r)?' <span class="tag Vencido">Vencido</span>':""}${orc&&r.reciboId?' <span class="tag Conv">Recibo gerado</span>':""}</span></div><div class="val">${brl(total(r))}${sl>0?`<small>falta ${brl(sl)}</small>`:""}</div></div>`}).join("")
+   :`<div class="empty">${C.length?`Nenhum ${nome} encontrado.`:orc?"Nenhum orçamento ainda.<br>Toque em <b>+ Novo</b> e fale o orçamento — o app anota tudo.":"Nenhum recibo ainda.<br>Toque em <b>+ Novo</b> para criar o primeiro."}</div>`;
+  $$("#list .r").forEach(el=>el.onclick=()=>preview(C.find(r=>r.id===el.dataset.id)));
+  let info="";
+  if(C.length){if(orc){const ag=C.filter(r=>status(r)==="Aguardando");info=`${arr.length} de ${C.length} orçamento(s) · aguardando ${ag.length} (${brl(ag.reduce((a,r)=>a+total(r),0))})`}
+    else{const ativos=C.filter(r=>!r.cancelado);info=`${arr.length} de ${C.length} recibo(s) · a receber ${brl(ativos.reduce((a,r)=>a+saldo(r),0))}`}}
+  $("#listInfo").textContent=storageOK?info:"⚠️ O navegador está bloqueando o armazenamento (modo privado?). Nada será salvo.";
+  $("#hdTitle").textContent=view==="vList"?(orc?"Orçamentos":"Recibos"):$("#hdTitle").textContent;
 }
+$$("#docSeg button").forEach(b=>b.onclick=()=>{DOC=b.dataset.d;filtroSt="Todos";renderList()});
 $("#q").oninput=renderList;$("#ord").onchange=renderList;
 
 /* ===== formulário ===== */
 let F=null,formSujo=false;
-function novo(base){
+function novo(base,tipo=DOC,origemOrc=null){
   editing=null;const c=DB.cfg;
-  F={clienteId:base?.clienteId||null,itens:base?base.itens.map(i=>({...i})):[{desc:"",det:"",qtd:1,preco:0}],
+  F={tipo,origemOrc,fala:"",clienteId:base?.clienteId||null,itens:base?base.itens.map(i=>({det:"",...i})):[{desc:"",det:"",qtd:1,preco:0}],
      campos:base?(base.campos||[]).map(x=>({...x})):[],pags:[],modo:"int",forma:"Pix",formaData:hoje()};
-  setForm({cliente:base?.cliente||"",cliTel:base?.cliTel||"",cliDoc:base?.cliDoc||"",cliEnd:base?.cliEnd||"",num:proxNumero(),data:hoje(),venc:"",
-    garServ:base?base.garServ:c.garServ,garPeca:base?base.garPeca:c.garPeca,obs:base?.obs||"",desc:base?.desc||0,descTipo:base?.descTipo||"v",acr:base?.acr||0,cancelado:false});
+  setForm({cliente:base?.cliente||"",cliTel:base?.cliTel||"",cliDoc:base?.cliDoc||"",cliEnd:base?.cliEnd||"",num:proxNumero(tipo),data:hoje(),venc:"",
+    garServ:base?base.garServ:c.garServ,garPeca:base?base.garPeca:c.garPeca,obs:base?.obs||"",desc:base?.desc||0,descTipo:base?.descTipo||"v",acr:base?.acr||0,cancelado:false,
+    validade:addDias(hoje(),c.validadeOrc||7),status:"Aguardando"});
   $("#btnDelete").classList.add("hidden");drawAll();show("vForm");formSujo=!!base;
 }
 function editar(r){
   editing=r.id;
   const p=r.pags||[];const t=total(r);
   let modo="man";if(!p.length)modo="pen";else if(p.length===1&&Math.abs(p[0].valor-t)<0.005)modo="int";
-  F={clienteId:r.clienteId||null,itens:r.itens.map(i=>({det:"",...i})),campos:(r.campos||[]).map(x=>({...x})),pags:p.map(x=>({...x})),modo,
+  F={tipo:r.tipo||"rec",origemOrc:null,fala:r.fala||"",clienteId:r.clienteId||null,itens:r.itens.map(i=>({det:"",...i})),campos:(r.campos||[]).map(x=>({...x})),pags:p.map(x=>({...x})),modo,
      forma:p[0]?.forma||"Pix",formaData:p[0]?.data||r.data};
   setForm(r);$("#btnDelete").classList.remove("hidden");drawAll();show("vForm");formSujo=false;
 }
 function setForm(r){
+  const orc=F.tipo==="orc";
+  $("#cardPag").classList.toggle("hidden",orc);$("#cardOrc").classList.toggle("hidden",!orc);
+  $("#btnSave").textContent="Salvar e ver";$("#btnSaveSend").textContent=orc?"Salvar e enviar para aprovação":"Salvar e enviar ao cliente";
+  $("#btnDelete").textContent=orc?"Excluir este orçamento":"Excluir este recibo";
+  $("#fValid").value=r.validade||addDias(r.data,DB.cfg.validadeOrc||7);$("#fOStatus").value=r.status||"Aguardando";
+  $("#fFala").textContent=F.fala?"Transcrição da fala guardada junto (não sai no PDF).":"";
   $("#fCliente").value=r.cliente;$("#fCliTel").value=r.cliTel||"";$("#fCliDoc").value=r.cliDoc||"";$("#fCliEnd").value=r.cliEnd||"";
   $("#fNum").value=r.num;$("#fData").value=r.data;$("#fVenc").value=r.venc||"";$("#fGarServ").value=r.garServ||"";$("#fGarPeca").value=r.garPeca||"";
   $("#fObs").value=r.obs||"";$("#fDesc").value=r.desc?(r.descTipo==="p"?fmtQ(r.desc):fmtIn(r.desc)):"";$("#fDescTipo").value=r.descTipo||"v";$("#fAcr").value=fmtIn(r.acr);$("#fCancel").checked=!!r.cancelado;
@@ -639,6 +894,11 @@ function drawItens(){
 }
 $("#addItem").onclick=()=>{F.itens.push({desc:"",det:"",qtd:1,preco:0});drawItens();const t=$$("#items textarea");t[t.length-1].focus()};
 $("#addFromCat").onclick=()=>pickerProduto();
+$("#addDesloc").onclick=()=>{
+  if(F.itens.some(i=>i.desloc)){toast("A taxa de deslocamento já está na lista");return}
+  const v=+DB.cfg.taxaDesloc||0;const vazio=F.itens.findIndex(i=>!i.desc.trim()&&!i.preco);const it={desc:"Taxa de deslocamento",det:"",qtd:1,preco:v,desloc:true};
+  if(vazio>=0)F.itens[vazio]=it;else F.itens.push(it);formSujo=true;drawItens();
+  toast(v?"Taxa de deslocamento adicionada":"Taxa adicionada — informe o valor (defina um padrão na aba Empresa)",3200)};
 function pickerProduto(){
   openModal(`<h3>Adicionar do catálogo</h3><input id="ppq" type="search" placeholder="Buscar produto/serviço"><div class="list" id="ppl" style="margin-top:8px"></div><button class="btn sec block" style="margin-top:10px" id="ppx">Fechar</button>`);
   const draw=()=>{const q=norm($("#ppq").value);const a=DB.produtos.filter(p=>!q||norm(p.desc).includes(q)).sort((a,b)=>(b.usos||0)-(a.usos||0));
@@ -674,7 +934,7 @@ function pagsAtuais(t){
   return F.pags.filter(p=>+p.valor>0).map(p=>({forma:p.forma,valor:r2(p.valor),data:p.data||hoje()}));
 }
 function lerForm(rascunho){
-  const r={itens:F.itens.filter(i=>rascunho||i.desc.trim()||i.preco).map(i=>({desc:i.desc.trim(),det:(i.det||"").trim(),qtd:+i.qtd||0,preco:r2(i.preco)})),
+  const r={itens:F.itens.filter(i=>rascunho||i.desc.trim()||i.preco).map(i=>({desc:i.desc.trim(),det:(i.det||"").trim(),qtd:+i.qtd||0,preco:r2(i.preco),...(i.desloc?{desloc:true}:{})})),
     desc:parseValor($("#fDesc").value),descTipo:$("#fDescTipo").value,acr:r2(parseValor($("#fAcr").value))};
   if(r.descTipo==="p"&&r.desc>100)r.desc=100;
   r.pags=pagsAtuais(total(r));return r;
@@ -688,21 +948,23 @@ function updTot(){
   else if(F.modo!=="int"&&t-p>0.004)w=`<div class="alert warn">Vai sair como ${p>0?"Parcial":"Pendente"}, saldo de ${brl(t-p)}. Depois use “Registrar pagamento” para dar baixa.</div>`;
   $("#payWarn").innerHTML=w;
 }
-function checkNum(){const n=$("#fNum").value.trim();const dup=DB.recibos.find(r=>String(r.num)===n&&r.id!==editing);
-  $("#numWarn").innerHTML=dup?`<div class="alert err">Já existe o recibo nº ${esc(n)} (${esc(dup.cliente)}). Use outro número.</div>`:"";return!dup}
+function checkNum(){const n=$("#fNum").value.trim();const dup=col(F.tipo).find(r=>String(r.num)===n&&r.id!==editing);
+  $("#numWarn").innerHTML=dup?`<div class="alert err">Já existe ${F.tipo==="orc"?"o orçamento":"o recibo"} nº ${esc(n)} (${esc(dup.cliente)}). Use outro número.</div>`:"";return!dup}
 $("#fNum").oninput=checkNum;
 $("#btnCancel").onclick=async()=>{if(formSujo&&!(await ask("Descartar as alterações?","Descartar",true)))return;formSujo=false;renderList();show("vList")};
 function salvarRecibo(){
   const cli=$("#fCliente").value.trim(),num=$("#fNum").value.trim().replace(/\D/g,"");
   const base=lerForm(false);
   if(!cli){toast("Informe o nome do cliente");$("#fCliente").focus();return null}
-  if(!num){toast("Informe o número do recibo");$("#fNum").focus();return null}
-  if(!checkNum()){toast("Número de recibo repetido");$("#fNum").focus();return null}
+  const orc=F.tipo==="orc",C=col(F.tipo);
+  if(!num){toast("Informe o número");$("#fNum").focus();return null}
+  if(!checkNum()){toast("Número repetido");$("#fNum").focus();return null}
+  if(orc&&$("#fValid").value&&$("#fValid").value<$("#fData").value){toast("A validade não pode ser antes da data de emissão");return null}
   if(!base.itens.length){toast("Adicione pelo menos um item");return null}
   if(base.itens.some(i=>!i.desc)){toast("Há item com valor mas sem descrição");return null}
   if(base.itens.some(i=>!(i.qtd>0))){toast("Quantidade precisa ser maior que zero");return null}
   if(!$("#fData").value){toast("Informe a data de emissão");return null}
-  if(F.modo==="man"&&pago(base)>total(base)+0.004){toast("Recebido maior que o total — corrija antes de salvar");return null}
+  if(!orc&&F.modo==="man"&&pago(base)>total(base)+0.004){toast("Recebido maior que o total — corrija antes de salvar");return null}
   /* cliente: vincula ou cria */
   let c=F.clienteId&&DB.clientes.find(x=>x.id===F.clienteId);
   if(!c)c=DB.clientes.find(x=>norm(x.nome)===norm(cli));
@@ -710,33 +972,40 @@ function salvarRecibo(){
   if(!c){c={id:uid(),nome:cli,tel,doc,end,email:"",obs:"",criado:new Date().toISOString()};DB.clientes.push(c)}
   else{if(tel)c.tel=tel;if(doc)c.doc=doc;if(end)c.end=end}
   /* catálogo automático */
-  if(DB.app.autoCat)base.itens.forEach(i=>{const p=DB.produtos.find(x=>norm(x.desc)===norm(i.desc));if(p)p.usos=(p.usos||0)+(editing?0:1);else DB.produtos.push({id:uid(),desc:i.desc,det:"",preco:i.preco,usos:1})});
+  if(DB.app.autoCat)base.itens.filter(i=>!i.desloc).forEach(i=>{const p=DB.produtos.find(x=>norm(x.desc)===norm(i.desc));if(p)p.usos=(p.usos||0)+(editing?0:1);else DB.produtos.push({id:uid(),desc:i.desc,det:"",preco:i.preco,usos:1})});
   const campos=F.campos.filter(x=>x.n.trim()&&x.v.trim()).map(x=>({n:x.n.trim(),v:x.v.trim()}));
   campos.forEach(x=>{if(!CAMPOS_SUG.some(s=>norm(s)===norm(x.n))&&!DB.app.camposUsados.some(s=>norm(s)===norm(x.n)))DB.app.camposUsados.push(x.n)});
-  const old=editing?DB.recibos.find(r=>r.id===editing):null;
+  const old=editing?C.find(r=>r.id===editing):null;
   const r={...base,id:editing||uid(),num,cliente:cli,clienteId:c.id,cliTel:tel,cliDoc:doc,cliEnd:end,data:$("#fData").value,venc:F.modo==="int"?"":$("#fVenc").value,
     garServ:$("#fGarServ").value.trim(),garPeca:$("#fGarPeca").value.trim(),obs:$("#fObs").value.trim(),campos,cancelado:$("#fCancel").checked,
     criado:old?.criado||new Date().toISOString(),alterado:new Date().toISOString()};
-  if(old)Object.assign(old,r);else DB.recibos.push(r);
-  if(!old&&(parseInt(num)||0)>=(parseInt(DB.cfg.prox)||0))DB.cfg.prox=(parseInt(num)||0)+1;
+  if(orc){Object.assign(r,{tipo:"orc",pags:[],venc:"",cancelado:false,validade:$("#fValid").value,status:$("#fOStatus").value,fala:F.fala||old?.fala||"",reciboId:old?.reciboId||""})}
+  else if(F.origemOrc)r.origemOrc=F.origemOrc;
+  if(old)Object.assign(old,r);else C.push(r);
+  const pk=orc?"proxOrc":"prox";
+  if(!old&&(parseInt(num)||0)>=(parseInt(DB.cfg[pk])||0))DB.cfg[pk]=(parseInt(num)||0)+1;
+  if(!orc&&F.origemOrc&&!old){const o=DB.orcs.find(x=>x.id===F.origemOrc);if(o){o.reciboId=r.id;o.status="Aprovado";o.alterado=r.alterado}}
   if(!save())return null;
-  formSujo=false;return old||r;
+  DOC=orc?"orc":"rec";formSujo=false;return old||r;
 }
-$("#btnSave").onclick=()=>{const r=salvarRecibo();if(r){toast("Recibo salvo");renderList();show("vList");preview(r)}};
+$("#btnSave").onclick=()=>{const r=salvarRecibo();if(r){toast(isOrc(r)?"Orçamento salvo":"Recibo salvo");renderList();show("vList");preview(r)}};
 $("#btnSaveSend").onclick=()=>{const r=salvarRecibo();if(r){renderList();show("vList");preview(r);menuEnviar(r)}};
 $("#btnDelete").onclick=async()=>{
-  const r=DB.recibos.find(x=>x.id===editing);if(!r)return;
-  if(!(await ask(`Excluir o recibo nº ${r.num} de ${r.cliente}? Não dá para desfazer. (Se só quer anular, marque “Recibo cancelado”.)`,"Excluir",true)))return;
-  DB.recibos=DB.recibos.filter(x=>x.id!==editing);save();editing=null;formSujo=false;renderList();show("vList");toast("Recibo excluído");
+  const orc=F.tipo==="orc",C=col(F.tipo),r=C.find(x=>x.id===editing);if(!r)return;
+  if(!(await ask(orc?`Excluir o orçamento nº ${r.num} de ${r.cliente}? Não dá para desfazer.`:`Excluir o recibo nº ${r.num} de ${r.cliente}? Não dá para desfazer. (Se só quer anular, marque “Recibo cancelado”.)`,"Excluir",true)))return;
+  if(orc)DB.orcs=DB.orcs.filter(x=>x.id!==editing);else{DB.recibos=DB.recibos.filter(x=>x.id!==editing);DB.orcs.forEach(o=>{if(o.reciboId===editing)o.reciboId=""})}
+  save();editing=null;formSujo=false;renderList();show("vList");toast(orc?"Orçamento excluído":"Recibo excluído");
 };
 
 /* ===== HTML do recibo A4 ===== */
-function reciboHTML(r){
-  const c=DB.cfg,t=total(r),p=pago(r),s=status(r),sl=saldo(r),dv=descVal(r);
+function reciboHTML(r,c=DB.cfg){
+  const orc=isOrc(r),TIT=orc?"ORÇAMENTO":"RECIBO";
+  const t=total(r),p=pago(r),s=status(r),sl=saldo(r),dv=descVal(r);
   const descs=r.itens.map(i=>i.desc).join("; ");
   const [a,a2,ac]=corTons(c.cor);
   let declar;
-  if(s==="Cancelado")declar=`Este recibo foi <b>CANCELADO</b> e não tem validade como comprovante de pagamento.`;
+  if(orc)declar=`Orçamento para <b>${esc(r.cliente)}</b> referente a <b>${esc(descs)}</b>, no valor total de <b>${brl(t)}</b> (${extenso(t)})${r.validade?`, válido até <b>${fmtData(r.validade)}</b>`:""}. Após a aprovação, o serviço será agendado conforme combinado.`;
+  else if(s==="Cancelado")declar=`Este recibo foi <b>CANCELADO</b> e não tem validade como comprovante de pagamento.`;
   else if(s==="Pendente")declar=`Documento referente a <b>${esc(descs)}</b>, no valor total de <b>${brl(t)}</b> (${extenso(t)}), a ser pago por <b>${esc(r.cliente)}</b>${r.venc?` até ${fmtData(r.venc)}`:""}.`;
   else declar=`Recebi(emos) de <b>${esc(r.cliente)}</b>${r.cliDoc?`, CPF/CNPJ ${esc(r.cliDoc)},`:""} a importância de <b>${brl(p)}</b> (${extenso(p)}), referente a <b>${esc(descs)}</b>${s==="Parcial"?`, como pagamento parcial do total de ${brl(t)} (${extenso(t)}), restando ${brl(sl)} (${extenso(sl)})${r.venc?` com vencimento em ${fmtData(r.venc)}`:""}`:""}. Para clareza, firmo(amos) o presente recibo.`;
   return `<div class="rc" style="--a:${a};--a2:${a2};--ac:${ac}">
@@ -748,7 +1017,7 @@ function reciboHTML(r){
       ${c.end?`<div><b>Endereço:</b> ${esc(c.end)}</div>`:""}${c.email?`<div><b>E-mail:</b> ${esc(c.email)}</div>`:""}${c.insta?`<div><b>Instagram:</b> ${esc(c.insta)}</div>`:""}
       ${c.doc?`<div><b>CNPJ/CPF:</b> ${esc(c.doc)}</div>`:""}${c.seg?`<div><b>Segmento:</b> ${esc(c.seg)}</div>`:""}
     </div>
-    <div class="doc"><div class="ttl">RECIBO</div><div class="no">Nº ${esc(r.num)}</div></div>
+    <div class="doc"><div class="ttl">${TIT}</div><div class="no">Nº ${esc(r.num)}</div></div>
   </div>
   <div class="grid">
     <div class="box"><div class="lb">Cliente</div><div class="cl">${esc(r.cliente)}</div>
@@ -757,7 +1026,8 @@ function reciboHTML(r){
     <div class="box"><div class="lb">Dados do documento</div>
       <div class="kv"><span>Nº do documento</span><b>${esc(r.num)}</b></div>
       <div class="kv"><span>Emissão</span><b>${fmtData(r.data)}</b></div>
-      ${r.venc&&s!=="Pago"?`<div class="kv"><span>Vencimento</span><b>${fmtData(r.venc)}</b></div>`:""}
+      ${orc&&r.validade?`<div class="kv"><span>Válido até</span><b>${fmtData(r.validade)}</b></div>`:""}
+      ${!orc&&r.venc&&s!=="Pago"?`<div class="kv"><span>Vencimento</span><b>${fmtData(r.venc)}</b></div>`:""}
       <div class="kv"><span>Status</span><b><span class="st ${s}">${s}</span></b></div></div>
   </div>
   ${r.campos&&r.campos.length?`<div class="cps"><div class="lb">Informações adicionais</div>${r.campos.map(x=>`<div class="kv"><span>${esc(x.n)}</span><b>${esc(x.v)}</b></div>`).join("")}</div>`:""}
@@ -765,35 +1035,37 @@ function reciboHTML(r){
   <table><thead><tr><th style="width:52%">Item / Serviço</th><th class="c">Qtd.</th><th class="n">Preço unit.</th><th class="n">Valor</th></tr></thead>
   <tbody>${r.itens.map(i=>`<tr><td>${esc(i.desc).replace(/\n/g,"<br>")}${i.det?`<span class="dt">${esc(i.det)}</span>`:""}</td><td class="c">${fmtQ(i.qtd)}</td><td class="n">${brl(i.preco)}</td><td class="n"><b>${brl(r2(i.qtd*i.preco))}</b></td></tr>`).join("")}</tbody></table>
   <div class="tt">
-    <div class="pay">${r.pags.length?`<table><thead><tr><th>Forma de pagamento</th><th class="n">Valor</th><th class="n">Recebido em</th></tr></thead><tbody>${r.pags.map(x=>`<tr><td>${esc(x.forma)}</td><td class="n">${brl(x.valor)}</td><td class="n">${fmtData(x.data)}</td></tr>`).join("")}</tbody></table>`:""}
+    <div class="pay">${orc?`<div style="font-size:12px;color:#3c4b58;border:1px dashed #9fb3c4;border-radius:8px;padding:10px 12px">Formas de pagamento: Pix, dinheiro ou cartão — combinar na aprovação.${c.pix?`<br>Pix: <b>${esc(c.pix)}</b>`:""}</div>`:""}${r.pags.length?`<table><thead><tr><th>Forma de pagamento</th><th class="n">Valor</th><th class="n">Recebido em</th></tr></thead><tbody>${r.pags.map(x=>`<tr><td>${esc(x.forma)}</td><td class="n">${brl(x.valor)}</td><td class="n">${fmtData(x.data)}</td></tr>`).join("")}</tbody></table>`:""}
       ${sl>0&&c.pix?`<div style="margin-top:10px;font-size:12px;border:1px dashed #9fb3c4;border-radius:8px;padding:8px 12px">Pague o saldo via <b>Pix</b>: <b>${esc(c.pix)}</b></div>`:""}</div>
     <div class="sum">
       <div class="kv"><span>Soma dos serviços/itens</span><b>${brl(subTot(r))}</b></div>
       ${dv?`<div class="kv"><span>Desconto${r.descTipo==="p"?` (${fmtQ(r.desc)}%)`:""}</span><b>− ${brl(dv)}</b></div>`:""}
       ${r.acr?`<div class="kv"><span>Acréscimo</span><b>+ ${brl(r.acr)}</b></div>`:""}
       <div class="tot"><span>TOTAL</span><span>${brl(t)}</span></div>
-      <div class="kv"><span>Soma dos pagamentos</span><b>${brl(p)}</b></div>
+      ${orc?"":`<div class="kv"><span>Soma dos pagamentos</span><b>${brl(p)}</b></div>`}
       ${sl>0?`<div class="sal"><span>Saldo a receber</span><span>${brl(sl)}</span></div>`:""}
     </div>
   </div>
   <div class="ext">${declar}</div>
   ${r.obs?`<div class="obs"><b>Observações:</b> ${esc(r.obs).replace(/\n/g,"<br>")}</div>`:""}
   ${c.rodape?`<div class="obs">${esc(c.rodape).replace(/\n/g,"<br>")}</div>`:""}
-  <div class="sig"><div class="in">${c.useSig&&c.sig?`<img src="${c.sig}">`:`<div style="height:66px"></div>`}
-    <div class="ln">${esc(c.resp||c.nome)}<span>Assinatura do prestador de serviço</span></div></div></div>
-  <div class="ft"><span>Criado em ${fmtDH(r.criado)}${r.alterado&&r.alterado!==r.criado?" · alterado em "+fmtDH(r.alterado):""}</span><span>Gerado em ${fmtDH(Date.now())} · Recibo nº ${esc(r.num)}</span></div>
+  <div class="sig" ${orc?'style="justify-content:space-between;gap:30px"':""}><div class="in" ${orc?'style="width:300px"':""}>${c.useSig&&c.sig?`<img src="${c.sig}">`:`<div style="height:66px"></div>`}
+    <div class="ln">${esc(c.resp||c.nome)}<span>${orc?"Responsável pelo orçamento":"Assinatura do prestador de serviço"}</span></div></div>
+    ${orc?`<div class="in" style="width:300px"><div style="height:66px;display:flex;align-items:flex-end;justify-content:center;font-size:12px;color:#5b6b79;padding-bottom:10px">${s==="Aprovado"?`<b style="color:#13804a;font-size:14px">✔ APROVADO${r.aprovadoEm?" em "+fmtCurta(r.aprovadoEm):""}</b>`:"Data: ____/____/______"}</div><div class="ln">${esc(r.cliente)}<span>De acordo — aprovação do cliente</span></div></div>`:""}</div>
+  <div class="ft"><span>Criado em ${fmtDH(r.criado)}${r.alterado&&r.alterado!==r.criado?" · alterado em "+fmtDH(r.alterado):""}</span><span>Gerado em ${fmtDH(Date.now())} · ${orc?"Orçamento":"Recibo"} nº ${esc(r.num)}</span></div>
   </div>`;
 }
 /* ===== HTML térmica ===== */
-function termicaHTML(r,w){
-  const c=DB.cfg,t=total(r),p=pago(r),s=status(r),sl=saldo(r),dv=descVal(r);
+function termicaHTML(r,w,c=DB.cfg){
+  const orc=isOrc(r);
+  const t=total(r),p=pago(r),s=status(r),sl=saldo(r),dv=descVal(r);
   return `<div class="th ${w}">
   ${c.logo&&!c.logoEscuro?`<img src="${c.logo}">`:""}
   <div class="cen nm">${esc(c.nome)}</div>
   <div class="cen">${[c.resp,c.tel,c.doc&&"CNPJ/CPF "+c.doc,c.end,c.insta].filter(Boolean).map(esc).join("<br>")}</div>
   <div class="hr"></div>
-  <div class="cen big">RECIBO Nº ${esc(r.num)}</div>
-  <div class="cen">${fmtCurta(r.data)} · ${s.toUpperCase()}</div>
+  <div class="cen big">${orc?"ORÇAMENTO":"RECIBO"} Nº ${esc(r.num)}</div>
+  <div class="cen">${fmtCurta(r.data)} · ${s.toUpperCase()}</div>${orc&&r.validade?`<div class="cen">Válido até ${fmtCurta(r.validade)}</div>`:""}
   <div class="hr"></div>
   <div><b>Cliente:</b> ${esc(r.cliente)}</div>${r.cliTel?`<div>Tel: ${esc(r.cliTel)}</div>`:""}${r.cliDoc?`<div>CPF/CNPJ: ${esc(r.cliDoc)}</div>`:""}
   ${(r.campos||[]).map(x=>`<div>${esc(x.n)}: ${esc(x.v)}</div>`).join("")}
@@ -807,7 +1079,8 @@ function termicaHTML(r,w){
   ${sl>0?`<div class="lr" style="font-weight:800"><span>SALDO</span><span>${brl(sl)}</span></div>`:""}${sl>0&&c.pix?`<div>Pix: ${esc(c.pix)}</div>`:""}
   <div class="hr"></div>
   ${r.garServ?`<div>Garantia serviço: ${esc(r.garServ)}</div>`:""}${r.garPeca?`<div>Garantia peça: ${esc(r.garPeca)}</div>`:""}
-  ${s!=="Pendente"&&s!=="Cancelado"?`<div style="margin-top:6px">Recebi(emos) ${brl(p)} (${extenso(p)}).</div>`:""}
+  ${orc?`<div style="margin-top:6px">Total do orçamento: ${extenso(t)}.</div><div class="sg" style="margin-top:40px">${esc(r.cliente)} — aprovação</div>`:""}
+  ${!orc&&s!=="Pendente"&&s!=="Cancelado"?`<div style="margin-top:6px">Recebi(emos) ${brl(p)} (${extenso(p)}).</div>`:""}
   ${r.obs?`<div style="margin-top:6px">${esc(r.obs)}</div>`:""}${c.rodape?`<div class="cen" style="margin-top:8px">${esc(c.rodape)}</div>`:""}
   ${c.useSig&&c.sig?`<img class="sgimg" src="${c.sig}">`:""}
   <div class="sg">${esc(c.resp||c.nome)}</div>
@@ -818,13 +1091,27 @@ function termicaHTML(r,w){
 let current=null;
 function fitPreview(){const h=$("#prevHolder"),el=h.firstElementChild;if(!el)return;const W=el.offsetWidth;const w=Math.min(window.innerWidth-16,W);const s=w/W;
   h.style.width=W+"px";h.style.transform=`scale(${s})`;h.style.marginLeft=((window.innerWidth-W*s)/2)+"px";h.style.height=el.offsetHeight*s+"px"}
-function preview(r){if(!r)return;current=r;$("#prevHolder").innerHTML=reciboHTML(r);$("#pvTitle").textContent="Recibo nº "+r.num+" · "+r.cliente;
-  $("#pvPay").classList.toggle("hidden",saldo(r)<=0);$("#sheet").classList.remove("hidden");document.body.style.overflow="hidden";requestAnimationFrame(fitPreview)}
+function preview(r){if(!r)return;current=r;const orc=isOrc(r);$("#prevHolder").innerHTML=reciboHTML(r);$("#pvTitle").textContent=(orc?"Orçamento":"Recibo")+" nº "+r.num+" · "+r.cliente;
+  $("#pvPay").classList.toggle("hidden",orc||saldo(r)<=0);$("#pvStatus").classList.toggle("hidden",!orc);$("#pvConv").classList.toggle("hidden",!orc);
+  if(orc){const rec=r.reciboId&&DB.recibos.find(x=>x.id===r.reciboId);$("#pvConv").textContent=rec?"Ver recibo nº "+rec.num:"Gerar recibo"}$("#sheet").classList.remove("hidden");document.body.style.overflow="hidden";requestAnimationFrame(fitPreview)}
 window.addEventListener("resize",()=>{if(!$("#sheet").classList.contains("hidden"))fitPreview()});
 function fecharPrev(){$("#sheet").classList.add("hidden");document.body.style.overflow=""}
 $("#pvClose").onclick=()=>{fecharPrev();renderList()};
 $("#pvEdit").onclick=()=>{fecharPrev();editar(current)};
-$("#pvDup").onclick=()=>{fecharPrev();novo(current);toast("Cópia com novo nº e data de hoje")};
+$("#pvDup").onclick=()=>{fecharPrev();novo(current,current.tipo||"rec");toast("Cópia com novo nº e data de hoje")};
+$("#pvStatus").onclick=()=>{const r=current;
+  openModal(`<h3>Situação do orçamento nº ${esc(r.num)}</h3>
+   <button class="opt" data-st="Aprovado"><div><b style="color:var(--ok)">Aprovado</b><span>O cliente aceitou</span></div></button>
+   <button class="opt" data-st="Recusado"><div><b style="color:var(--err)">Recusado</b><span>O cliente não aceitou</span></div></button>
+   <button class="opt" data-st="Aguardando"><div><b>Aguardando resposta</b><span>Ainda sem resposta</span></div></button>
+   <button class="btn ghost block" id="stX">Fechar</button>`);
+  $("#stX").onclick=closeModal;
+  $$("#mbox [data-st]").forEach(b=>b.onclick=()=>{r.status=b.dataset.st;r.aprovadoEm=r.status==="Aprovado"?hoje():"";r.alterado=new Date().toISOString();
+    if(save()){closeModal();preview(r);toast("Orçamento: "+r.status);
+      if(r.status==="Aprovado"&&!r.reciboId)setTimeout(async()=>{if(await ask("Orçamento aprovado! Gerar o recibo agora?","Gerar recibo"))$("#pvConv").onclick()},400)}})};
+$("#pvConv").onclick=()=>{const r=current;const rec=r.reciboId&&DB.recibos.find(x=>x.id===r.reciboId);
+  if(rec){DOC="rec";preview(rec);return}
+  fecharPrev();novo(r,"rec",r.id);toast("Recibo criado a partir do orçamento — confira o pagamento e salve",4000)};
 $("#pvShare").onclick=()=>menuEnviar(current);
 $("#pvPay").onclick=()=>registrarPagamento(current);
 function registrarPagamento(r){
@@ -843,19 +1130,20 @@ function registrarPagamento(r){
 /* ===== exportar ===== */
 const ICO={pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>',img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',prn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>',wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 01-13.5 7.8L3 21l1.3-4.4A9 9 0 1121 12z"/></svg>'};
 function menuEnviar(r){
-  const tel=foneWA(r.cliTel);
-  openModal(`<h3>Enviar / exportar recibo nº ${esc(r.num)}</h3>
+  const tel=foneWA(r.cliTel),orc=isOrc(r);
+  openModal(`<h3>Enviar / exportar ${orc?"orçamento":"recibo"} nº ${esc(r.num)}</h3>
+   ${orc?`<button class="opt" data-x="link" style="border-color:#1faa53;border-width:2px">${ICO.wa}<div><b>Enviar para aprovação (WhatsApp)</b><span>${tel?"Manda para "+esc(r.cliTel)+" ":""}um link: o cliente abre o orçamento e toca em Aprovar ou Recusar</span></div></button>`:""}
    <button class="opt" data-x="pdf">${ICO.pdf}<div><b>PDF (A4)</b><span>Para WhatsApp, e-mail, salvar em Arquivos</span></div></button>
    <button class="opt" data-x="img">${ICO.img}<div><b>Imagem (PNG)</b><span>Abre direto no WhatsApp como foto</span></div></button>
    <button class="opt" data-x="t58">${ICO.prn}<div><b>Impressora térmica 58 mm</b><span>PDF estreito para mini-impressora</span></div></button>
    <button class="opt" data-x="t80">${ICO.prn}<div><b>Impressora térmica 80 mm</b><span>PDF estreito, letra maior</span></div></button>
-   <button class="opt" data-x="wa">${ICO.wa}<div><b>Mensagem no WhatsApp ${tel?"do cliente":""}</b><span>${tel?"Abre a conversa com "+esc(r.cliTel)+" com o resumo pronto":"Resumo em texto (cliente sem telefone: você escolhe o contato)"}</span></div></button>
+   ${orc?"":`<button class="opt" data-x="wa">${ICO.wa}<div><b>Mensagem no WhatsApp ${tel?"do cliente":""}</b><span>${tel?"Abre a conversa com "+esc(r.cliTel)+" com o resumo pronto":"Resumo em texto (cliente sem telefone: você escolhe o contato)"}</span></div></button>`}
    <button class="opt" data-x="prn">${ICO.prn}<div><b>Imprimir</b><span>Impressora comum (AirPrint)</span></div></button>
    <button class="btn sec block" id="exX" style="margin-top:4px">Fechar</button>`);
   $("#exX").onclick=closeModal;
   $$("#mbox [data-x]").forEach(b=>b.onclick=()=>{const x=b.dataset.x;closeModal();
     if(x==="pdf")gerar(r,"a4");else if(x==="img")gerar(r,"png");else if(x==="t58")gerar(r,"w58");else if(x==="t80")gerar(r,"w80");
-    else if(x==="wa")whats(r);else imprimir(r)});
+    else if(x==="wa")whats(r);else if(x==="link")enviarLink(r);else imprimir(r)});
 }
 function foneWA(t){let d=String(t||"").replace(/\D/g,"");if(d.startsWith("0"))d=d.replace(/^0+/,"");if(d.length===10||d.length===11)d="55"+d;return d.length>=12&&d.length<=13?d:""}
 function whats(r){
@@ -866,21 +1154,36 @@ function whats(r){
   const url=`https://wa.me/${foneWA(r.cliTel)}?text=${encodeURIComponent(linhas.join("\n"))}`;
   window.location.href=url;
 }
-function imprimir(r){$("#printArea").innerHTML=reciboHTML(r);setTimeout(()=>window.print(),250)}
-function nomeArq(r,ext,suf=""){const cli=norm(r.cliente).replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");return`Recibo_${r.num}_${cli||"cliente"}${suf}.${ext}`}
+const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const b64d=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))};
+function linkAprovacao(r){
+  const c=DB.cfg;const pad0=EMP_PADRAO[c.id];
+  const p={v:1,e:{id:c.id,n:c.nome,r:c.resp,t:c.tel,a:c.end,m:c.email,i:c.insta,d:c.doc,s:c.seg,c:c.cor,x:c.pix,ro:c.rodape,lg:pad0&&c.logo===pad0.logo?1:0},
+    o:{n:r.num,c:r.cliente,ct:r.cliTel,cd:r.cliDoc,ce:r.cliEnd,dt:r.data,va:r.validade,it:r.itens.map(i=>[i.desc,i.det||"",i.qtd,i.preco]),ds:r.desc||0,dp:r.descTipo||"v",ac:r.acr||0,gs:r.garServ,gp:r.garPeca,ob:r.obs,cp:(r.campos||[]).map(x=>[x.n,x.v]),cr:r.criado}};
+  return location.href.split("#")[0].split("?")[0]+"#ver="+b64e(JSON.stringify(p));
+}
+function enviarLink(r){
+  const c=DB.cfg;const url=linkAprovacao(r);
+  const msg=[`Olá${r.cliente?", "+r.cliente.split(" ")[0]:""}! Aqui é ${c.resp||c.nome}, da *${c.nome}*.`,"",`Segue o orçamento nº ${r.num}: *${brl(total(r))}*${r.validade?` (válido até ${fmtCurta(r.validade)})`:""}.`,
+    ...r.itens.map(i=>`• ${i.desc}${i.qtd!==1?` (${fmtQ(i.qtd)}x)`:""} — ${brl(r2(i.qtd*i.preco))}`),"","Para ver o orçamento completo e *aprovar ou recusar*, toque no link:",url].join("\n");
+  r.enviadoEm=new Date().toISOString();save();
+  window.location.href=`https://wa.me/${foneWA(r.cliTel)}?text=${encodeURIComponent(msg)}`;
+}
+function imprimir(r,c=DB.cfg){$("#printArea").innerHTML=reciboHTML(r,c);setTimeout(()=>window.print(),250)}
+function nomeArq(r,ext,suf=""){const cli=norm(r.cliente).replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");return`${isOrc(r)?"Orcamento":"Recibo"}_${r.num}_${cli||"cliente"}${suf}.${ext}`}
 async function compartilhar(blob,name,type){
   const file=new File([blob],name,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==="AbortError")return}}
   const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 let gerando=false;
-async function gerar(r,tipo){
+async function gerar(r,tipo,cfg=DB.cfg){
   if(gerando)return;
-  if(!window.html2canvas||!window.jspdf){toast("Sem internet para gerar o arquivo — abrindo impressão (escolha compartilhar como PDF)",4000);imprimir(r);return}
+  if(!window.html2canvas||!window.jspdf){toast("Sem internet para gerar o arquivo — abrindo impressão (escolha compartilhar como PDF)",4000);imprimir(r,cfg);return}
   gerando=true;toast("Gerando…",8000);
   try{
     const area=$("#renderArea");const termica=tipo==="w58"||tipo==="w80";
-    area.innerHTML=termica?termicaHTML(r,tipo):reciboHTML(r);const el=area.firstElementChild;
+    area.innerHTML=termica?termicaHTML(r,tipo,cfg):reciboHTML(r,cfg);const el=area.firstElementChild;
     if(!termica){el.style.boxShadow="none";if(tipo==="a4"){el.style.minHeight="0";const ft=el.querySelector(".ft");ft.style.position="static";ft.style.marginTop="30px"}}
     await Promise.all([...el.querySelectorAll("img")].map(i=>i.complete?0:new Promise(ok=>{i.onload=i.onerror=ok})));
     const W=el.offsetWidth,scale=termica?2.5:2;
@@ -906,7 +1209,7 @@ async function gerar(r,tipo){
     }
     area.innerHTML="";toast("Pronto");
     await compartilhar(pdf.output("blob"),nomeArq(r,"pdf",termica?"_"+tipo.slice(1)+"mm":""),"application/pdf");
-  }catch(e){console.error(e);toast("Erro ao gerar — abrindo impressão");imprimir(r)}
+  }catch(e){console.error(e);toast("Erro ao gerar — abrindo impressão");imprimir(r,cfg)}
   finally{gerando=false}
 }
 
@@ -995,7 +1298,9 @@ function renderRel(){
   const pagsPer=ativos.flatMap(r=>(r.pags||[]).map(p=>({...p,r}))).filter(p=>p.data>=a&&p.data<=b);
   const fat=noPer.reduce((s,r)=>s+total(r),0),rec=pagsPer.reduce((s,p)=>s+p.valor,0),aRec=ativos.reduce((s,r)=>s+saldo(r),0);
   const venc=ativos.filter(vencido).reduce((s,r)=>s+saldo(r),0);
-  $("#kpis").innerHTML=[["Faturado",brl(fat)],["Recebido",brl(rec)],["A receber (total)",brl(aRec)],["Vencido",brl(venc)],["Recibos",noPer.length],["Ticket médio",brl(noPer.length?fat/noPer.length:0)]]
+  const oPer=DB.orcs.filter(r=>r.data>=a&&r.data<=b),oAp=oPer.filter(r=>status(r)==="Aprovado"),oDec=oPer.filter(r=>status(r)!=="Aguardando");
+  $("#kpis").innerHTML=[["Faturado",brl(fat)],["Recebido",brl(rec)],["A receber (total)",brl(aRec)],["Vencido",brl(venc)],["Recibos",noPer.length],["Ticket médio",brl(noPer.length?fat/noPer.length:0)],
+    ["Orçamentos",oPer.length+(oPer.length?` · ${brl(oPer.reduce((s,r)=>s+total(r),0))}`:"")],["Aprovação",oDec.length?Math.round(oAp.length/oDec.length*100)+`% (${oAp.length}/${oDec.length})`:"—"]]
     .map(([l,v],i)=>`<div class="kpi"><span>${l}</span><b${i===3&&venc>0?' style="color:var(--err)"':""}>${v}</b></div>`).join("");
   /* 12 meses */
   const d=new Date(),meses=[];for(let i=11;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);meses.push({k:x.getFullYear()+"-"+pad(x.getMonth()+1),l:MES3[x.getMonth()],f:0,r:0})}
@@ -1013,12 +1318,15 @@ function renderRel(){
 /* ===== empresa ===== */
 const CF=[["cNome","nome"],["cResp","resp"],["cTel","tel"],["cDoc","doc"],["cEnd","end"],["cEmail","email"],["cInsta","insta"],["cSeg","seg"],["cPix","pix"],["cGarServ","garServ"],["cGarPeca","garPeca"],["cRodape","rodape"]];
 const VAZIO="data:image/gif;base64,R0lGODlhAQABAAAAACw=";
-function fillCfg(){const c=DB.cfg;CF.forEach(([i,k])=>$("#"+i).value=c[k]||"");$("#cProx").value=proxNumero();$("#cCor").value=c.cor||"#0b7fc1";$("#cUseSig").checked=!!c.useSig;
-  $("#cLogoPrev").src=c.logo||VAZIO;$("#cfgAtiva").textContent=c.nome;$("#bkInfo").textContent=c.ultBackup?"Último backup: "+fmtDH(c.ultBackup):"Nenhum backup feito ainda.";aplicaTema();sigLoad()}
+function fillCfg(){const c=DB.cfg;CF.forEach(([i,k])=>$("#"+i).value=c[k]||"");$("#cProx").value=proxNumero("rec");$("#cProxOrc").value=proxNumero("orc");$("#cTaxa").value=fmtIn(c.taxaDesloc);$("#cValid").value=c.validadeOrc||7;$("#cCor").value=c.cor||"#0b7fc1";$("#cUseSig").checked=!!c.useSig;
+  $("#cLogoPrev").src=c.logo||VAZIO;$("#cfgAtiva").textContent=c.nome;$("#bkInfo").textContent=DB.app.ultBackup?"Último backup: "+fmtDH(DB.app.ultBackup):"Nenhum backup feito ainda.";aplicaTema();sigLoad()}
 $("#cfgSave").onclick=()=>{const c=DB.cfg;CF.forEach(([i,k])=>c[k]=$("#"+i).value.trim());
   const p=parseInt($("#cProx").value),max=DB.recibos.reduce((m,r)=>Math.max(m,parseInt(r.num)||0),0);
   if(p&&p<=max){toast(`O próximo nº precisa ser maior que ${max} (último usado)`);$("#cProx").value=max+1;return}
-  if(p)c.prox=p;c.cor=$("#cCor").value;c.useSig=$("#cUseSig").checked;
+  const po=parseInt($("#cProxOrc").value),maxo=DB.orcs.reduce((m,r)=>Math.max(m,parseInt(r.num)||0),0);
+  if(po&&po<=maxo){toast(`O próximo nº de orçamento precisa ser maior que ${maxo}`);$("#cProxOrc").value=maxo+1;return}
+  const vd=parseInt($("#cValid").value);if(!(vd>0&&vd<=365)){toast("Validade do orçamento: entre 1 e 365 dias");return}
+  if(p)c.prox=p;if(po)c.proxOrc=po;c.validadeOrc=vd;c.taxaDesloc=r2(parseValor($("#cTaxa").value));c.cor=$("#cCor").value;c.useSig=$("#cUseSig").checked;
   if(c.useSig&&!c.sig){toast("Desenhe e salve a assinatura primeiro");c.useSig=false;$("#cUseSig").checked=false}
   if(save()){toast("Dados da empresa salvos");aplicaEmpresa()}};
 $("#cUseSig").onchange=()=>{if($("#cUseSig").checked&&!DB.cfg.sig){toast("Desenhe e salve a assinatura primeiro");$("#cUseSig").checked=false;return}DB.cfg.useSig=$("#cUseSig").checked;save()};
@@ -1060,6 +1368,8 @@ $("#bkImport").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new 
     const k=(x,c)=>x.empresaId+"|"+c;
     const ids=new Set(S.recibos.map(r=>r.id)),nums=new Set(S.recibos.map(r=>k(r,r.num)));let add=0,skip=0;
     d.recibos.forEach(r=>{if(ids.has(r.id)||nums.has(k(r,r.num))){skip++;return}S.recibos.push(r);add++});
+    if(!S.orcs)S.orcs=[];const oids=new Set(S.orcs.map(r=>r.id)),onums=new Set(S.orcs.map(r=>k(r,r.num)));
+    (d.orcs||[]).forEach(r=>{if(oids.has(r.id)||onums.has(k(r,r.num)))return;S.orcs.push(r)});
     const cids=new Set(S.clientes.map(c=>c.id)),cn=new Set(S.clientes.map(c=>k(c,norm(c.nome))));(d.clientes||[]).forEach(c=>{if(!cids.has(c.id)&&!cn.has(k(c,norm(c.nome))))S.clientes.push(c)});
     const pn=new Set(S.produtos.map(p=>k(p,norm(p.desc))));(d.produtos||[]).forEach(p=>{if(!pn.has(k(p,norm(p.desc))))S.produtos.push(p)});
     save();aplicaEmpresa();fillCfg();renderList();toast(`${add} recibo(s) importado(s)${skip?`, ${skip} já existiam`:""}`,3500)}
@@ -1100,8 +1410,97 @@ $("#cfgExcluir").onclick=async()=>{
   S.ativa=S.empresas[0].id;save();aplicaEmpresa();fillCfg();toast("Empresa excluída");
 };
 
+/* ===== orçamento por voz ===== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,ouvindo=false,commit="",sessFinal="",tIni=0,tmr=null,vozRes=null;
+function abrirVoz(){$("#vzTxt").value="";commit="";vozParse();uiMic(false);$("#voz").classList.remove("hidden");document.body.style.overflow="hidden";
+  $("#vzStatus").textContent="Toque no microfone e fale o orçamento";$("#vzHint").textContent="Fale o cliente, os serviços com os valores, deslocamento, desconto e garantia."}
+function fecharVoz(){pararMic();$("#voz").classList.add("hidden");document.body.style.overflow=""}
+$("#vzClose").onclick=async()=>{if($("#vzTxt").value.trim()&&!(await ask("Descartar o que foi falado?","Descartar",true)))return;fecharVoz()};
+$("#vzManual").onclick=()=>{fecharVoz();novo(null,"orc")};
+$("#vzLimpar").onclick=async()=>{if($("#vzTxt").value.trim()&&!(await ask("Apagar todo o texto?","Apagar",true)))return;pararMic();$("#vzTxt").value="";commit="";vozParse()};
+$("#vzTxt").addEventListener("input",()=>{if(!ouvindo)commit=$("#vzTxt").value;vozParse()});
+function uiMic(on){$("#vzMic").classList.toggle("on",on);clearInterval(tmr);
+  if(on){tIni=Date.now();const up=()=>{const s=Math.floor((Date.now()-tIni)/1000);$("#vzStatus").textContent=`Ouvindo… ${Math.floor(s/60)}:${pad(s%60)} — toque para parar`};up();tmr=setInterval(up,1000);$("#vzHint").textContent="Fale com calma. Diga o valor logo depois de cada serviço."}
+  else if($("#vzTxt").value.trim())$("#vzStatus").textContent="Toque no microfone para continuar falando"}
+function ditado(msg){ouvindo=false;uiMic(false);$("#vzStatus").textContent=msg;
+  $("#vzHint").innerHTML="Use o <b>ditado do teclado</b>: toque na caixa “O que você falou” e depois no <b>microfone do teclado</b> do iPhone. (Se não aparecer: Ajustes › Geral › Teclado › Ativar Ditado.)";
+  setTimeout(()=>$("#vzTxt").focus(),150)}
+function iniciarMic(){
+  if(!SR){ditado("O microfone direto não funciona neste modo.");return}
+  commit=$("#vzTxt").value.trim();commit=commit?commit+" ":"";sessFinal="";
+  try{rec=new SR()}catch(e){ditado("O microfone direto não funciona neste modo.");return}
+  rec.lang="pt-BR";rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onresult=e=>{let fin="",inter="";for(let i=0;i<e.results.length;i++){const tr=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=tr+" ";else inter+=tr}
+    sessFinal=fin;$("#vzTxt").value=(commit+fin+inter).replace(/[ \t]+/g," ");vozParse()};
+  rec.onerror=e=>{if(e.error==="no-speech"||e.error==="aborted")return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture")ditado("O iPhone não liberou o microfone para o app.");
+    else if(e.error==="network")ditado("Sem internet para reconhecer a voz.");else ditado("O reconhecimento de voz falhou ("+e.error+").")};
+  rec.onend=()=>{commit=(commit+sessFinal).replace(/[ \t]+/g," ");if(commit&&!/\s$/.test(commit))commit+=" ";sessFinal="";
+    if(ouvindo){setTimeout(()=>{if(!ouvindo)return;try{rec.start()}catch(_){ouvindo=false;uiMic(false)}},250)}else uiMic(false)};
+  ouvindo=true;try{rec.start();uiMic(true)}catch(e){ditado("O microfone direto não funciona neste modo.")}
+}
+function pararMic(){const era=ouvindo;ouvindo=false;if(rec&&era)try{rec.stop()}catch(_){}uiMic(false)}
+$("#vzMic").onclick=()=>{if(ouvindo)pararMic();else iniciarMic()};
+function vozParse(){
+  const txt=$("#vzTxt").value;vozRes=PF.parse(txt,{catalogo:DB.produtos,taxaDesloc:DB.cfg.taxaDesloc});const r=vozRes;
+  if(!txt.trim()){$("#vzRes").innerHTML='<div class="small">Os itens e o total vão aparecer aqui enquanto você fala.</div>';return}
+  const pseudo={itens:r.itens,desc:r.desc,descTipo:r.descTipo,acr:r.acr};const dv=descVal(pseudo);
+  $("#vzRes").innerHTML=`${r.cliente||r.tel||r.end?`<div style="margin-bottom:8px;font-size:14px">${r.cliente?`<b>${esc(r.cliente)}</b>`:"Cliente não identificado"}${r.tel?" · "+esc(r.tel):""}${r.end?`<div class="small">${esc(r.end)}</div>`:""}</div>`:""}
+   ${r.itens.map(i=>`<div class="vzi"><span>${i.qtd!==1?fmtQ(i.qtd)+" × ":""}${esc(i.desc)}${i.fonte?` <span class="small">(${i.fonte})</span>`:""}</span>${i.semPreco?'<span class="sp">sem valor</span>':`<b>${brl(r2(i.qtd*i.preco))}</b>`}</div>`).join("")}
+   ${dv?`<div class="vzi"><span>Desconto${r.descTipo==="p"?" ("+fmtQ(r.desc)+"%)":""}</span><b>− ${brl(dv)}</b></div>`:""}
+   <div class="totbar big" style="margin-top:6px"><span>Total</span><b>${brl(total(pseudo))}</b></div>
+   ${r.garServ||r.garPeca||r.validade?`<div class="small">${[r.garServ&&"Garantia serviço: "+r.garServ,r.garPeca&&"Garantia peça: "+r.garPeca,r.validade&&"Validade: "+r.validade+" dias"].filter(Boolean).join(" · ")}</div>`:""}
+   ${r.avisos.map(a=>`<div class="alert warn">${esc(a)}</div>`).join("")}`;
+}
+$("#vzOk").onclick=()=>{
+  const txt=$("#vzTxt").value.trim();if(!txt){toast("Fale ou digite o orçamento primeiro");return}
+  pararMic();vozParse();const r=vozRes;fecharVoz();novo(null,"orc");
+  if(r.cliente){$("#fCliente").value=r.cliente;$("#fCliente").dispatchEvent(new Event("input"))}
+  if(r.tel)$("#fCliTel").value=r.tel;if(r.end)$("#fCliEnd").value=r.end;
+  if(r.itens.length)F.itens=r.itens.map(i=>({desc:i.desc,det:"",qtd:i.qtd,preco:i.preco,...(i.desloc?{desloc:true}:{})}));
+  if(r.desc){$("#fDescTipo").value=r.descTipo;$("#fDesc").value=r.descTipo==="p"?fmtQ(r.desc):fmtIn(r.desc)}
+  if(r.acr)$("#fAcr").value=fmtIn(r.acr);
+  if(r.garServ)$("#fGarServ").value=r.garServ;if(r.garPeca)$("#fGarPeca").value=r.garPeca;
+  if(r.validade)$("#fValid").value=addDias($("#fData").value,r.validade);
+  F.fala=txt;$("#fFala").textContent="Transcrição da fala guardada junto (não sai no PDF).";
+  drawItens();updTot();formSujo=true;
+  const falta=r.itens.filter(i=>i.semPreco).length;
+  toast(falta?`Confira: ${falta} item(ns) sem valor`:"Confira os dados e salve",3500);
+};
+
+/* ===== página do cliente (link de aprovação) ===== */
+function abrirViewer(){
+  ["header.top","main","nav.tabs"].forEach(s=>$(s).classList.add("hidden"));
+  const v=$("#viewer");v.classList.remove("hidden");
+  let p;try{p=JSON.parse(b64d(location.hash.slice(5)));if(!p||!p.e||!p.o)throw 0}catch(e){
+    $("#vwTitle").textContent="Link inválido";$("#vwDoc").innerHTML='<div class="card" style="margin:12px">Este link de orçamento está incompleto ou foi cortado. Peça para enviarem de novo.</div>';v.querySelector(".act").classList.add("hidden");return}
+  const e=p.e,o=p.o,base=EMP_PADRAO[e.id];
+  const cfg={...EMP_BASE,id:e.id,nome:e.n||"",resp:e.r||"",tel:e.t||"",end:e.a||"",email:e.m||"",insta:e.i||"",doc:e.d||"",seg:e.s||"",cor:e.c||"#0b7fc1",pix:e.x||"",rodape:e.ro||"",logo:e.lg&&base?base.logo:"",useSig:false};
+  const r={tipo:"orc",num:o.n,cliente:o.c||"",cliTel:o.ct||"",cliDoc:o.cd||"",cliEnd:o.ce||"",data:o.dt,validade:o.va||"",itens:(o.it||[]).map(([desc,det,qtd,preco])=>({desc,det,qtd:+qtd||1,preco:+preco||0})),
+    desc:+o.ds||0,descTipo:o.dp||"v",acr:+o.ac||0,garServ:o.gs||"",garPeca:o.gp||"",obs:o.ob||"",campos:(o.cp||[]).map(([n,v])=>({n,v})),pags:[],status:"Aguardando",criado:o.cr};
+  document.documentElement.style.setProperty("--azul",corTons(cfg.cor)[0]);document.title=`Orçamento nº ${r.num} — ${cfg.nome}`;
+  $("#vwTitle").textContent=`Orçamento nº ${r.num} · ${cfg.nome}`;
+  const venc=r.validade&&r.validade<hoje();
+  $("#vwAviso").innerHTML=venc?`<div class="alert warn">Este orçamento venceu em ${fmtCurta(r.validade)}. Os valores podem ter mudado — fale com ${esc(cfg.resp||cfg.nome)}.</div>`:`<div class="alert ok" style="margin-bottom:10px">Total: <b>${brl(total(r))}</b>${r.validade?` · válido até ${fmtCurta(r.validade)}`:""}. Confira abaixo e toque em <b>Aprovar</b> ou <b>Recusar</b>.</div>`;
+  const h=$("#vwDoc");h.innerHTML=reciboHTML(r,cfg);
+  const fit=()=>{const el=h.firstElementChild;if(!el)return;const W=794,s=Math.min(window.innerWidth-16,W)/W;h.style.width=W+"px";h.style.transformOrigin="top left";h.style.transform=`scale(${s})`;h.style.marginLeft=((window.innerWidth-W*s)/2)+"px";h.style.height=el.offsetHeight*s+"px"};
+  requestAnimationFrame(fit);window.addEventListener("resize",fit);
+  const fone=foneWA(cfg.tel);
+  const enviar=msg=>{const u=`https://wa.me/${fone}?text=${encodeURIComponent(msg)}`;window.location.href=u};
+  if(!fone){$("#vwOk").textContent="Aprovar (sem WhatsApp cadastrado)"}
+  $("#vwOk").onclick=async()=>{if(!(await ask(`Aprovar o orçamento nº ${r.num} de ${brl(total(r))}?`,"Aprovar")))return;
+    enviar(`Olá, ${cfg.resp||cfg.nome}! Aqui é ${r.cliente||"o cliente"}.\n\n✅ *APROVO* o orçamento nº ${r.num} no valor de *${brl(total(r))}*.\n\nPodemos combinar o dia do serviço?`)};
+  $("#vwNo").onclick=()=>{openModal(`<h3>Recusar orçamento nº ${esc(r.num)}</h3><label>Quer dizer o motivo? (opcional)</label><textarea id="vwMot" placeholder="Ex.: achei caro, vou esperar…"></textarea>
+     <div class="row" style="margin-top:12px"><button class="btn sec" id="vwX">Voltar</button><button class="btn del" id="vwGo">Recusar</button></div>`);
+    $("#vwX").onclick=closeModal;$("#vwGo").onclick=()=>{const m=$("#vwMot").value.trim();closeModal();
+      enviar(`Olá, ${cfg.resp||cfg.nome}! Aqui é ${r.cliente||"o cliente"}.\n\n❌ Não vou aprovar o orçamento nº ${r.num} (${brl(total(r))}).${m?"\nMotivo: "+m:""}\n\nObrigado!`)}};
+  $("#vwPdf").onclick=()=>gerar(r,"a4",cfg);
+}
+
 /* ===== início ===== */
-load();aplicaTema();aplicaEmpresa();renderList();show("vList");
+load();aplicaTema();
+if(/^#ver=/.test(location.hash))abrirViewer();else{aplicaEmpresa();renderList();show("vList")}
 if("serviceWorker"in navigator&&location.protocol==="https:"&&!/claude(usercontent)?\.(ai|com)$/.test(location.hostname)){
   fetch("sw.js",{method:"HEAD"}).then(r=>{if(r.ok)navigator.serviceWorker.register("sw.js")}).catch(()=>{})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});

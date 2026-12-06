@@ -12,3 +12,6 @@ Abra o link no Safari → Compartilhar → **Adicionar à Tela de Início**. Use
 - Clientes (com filtro de quem deve), catálogo de produtos/serviços, relatórios com gráficos
 - Status automático (Pago/Parcial/Pendente/Vencido), registrar pagamento depois, desconto e acréscimo
 - Campos personalizados, assinatura, logo, cor do recibo, tema escuro, backup em arquivo
+
+## Orçamento por voz
+Na aba Recibos, toque em **Orçamentos** → **+ Novo** e fale. O app monta os itens, valores, deslocamento, desconto, garantia e validade. Revise, salve e envie o link pelo WhatsApp: o cliente abre o orçamento e toca em **Aprovar** ou **Recusar** (a resposta chega no WhatsApp da empresa). Orçamento aprovado vira recibo com um toque.
