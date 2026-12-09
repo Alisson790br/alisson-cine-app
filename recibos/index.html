@@ -119,6 +119,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(208,48,80,.45)}70%{box-shadow:0 0 0 22px rgba(208,48,80,0)}100%{box-shadow:0 0 0 0 rgba(208,48,80,0)}}
 .vzi{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
 .vzi:last-child{border-bottom:0}.vzi b{white-space:nowrap}.vzi .sp{color:var(--warn);font-weight:700}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin-bottom:10px}
+.fotos:empty{display:none}
+.ft1{position:relative;border-radius:12px;overflow:hidden;background:var(--inp);border:1px solid var(--bd)}
+.ft1 img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.ft1 input{border:0;border-top:1px solid var(--bd);border-radius:0;font-size:12px;padding:6px 7px;background:var(--card)}
+.ft1 .x{top:4px;right:4px;width:28px;height:28px;line-height:28px;font-size:17px}
+.ft1 .ld{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2733;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -180,6 +187,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .rc .sig .ln{border-top:1.5px solid #0f1b2a;padding-top:7px;font-weight:700;font-size:12px}
 .rc .sig .ln span{display:block;font-weight:500;font-size:10.5px;color:#7a8796}
 .rc .ft{position:absolute;left:44px;right:44px;bottom:24px;border-top:1px solid #edf1f5;padding-top:9px;font-size:9.5px;color:#9aa6b2;display:flex;justify-content:space-between;gap:10px}
+.rc .fts{margin-top:30px}
+.rc .frow{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.rc .fph{background:#f4f6f9;border-radius:14px;overflow:hidden}
+.rc .fph img{width:100%;height:250px;object-fit:cover;display:block}
+.rc .fph div{padding:7px 12px;font-size:11px;color:#4a5866;min-height:30px}
 .rc .cancel{position:absolute;top:430px;left:0;right:0;text-align:center;font-size:110px;font-weight:900;color:rgba(208,48,80,.12);transform:rotate(-24deg);letter-spacing:.1em;pointer-events:none;z-index:5}
 
 /* ======= TÉRMICA ======= */
@@ -248,6 +260,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
       <div><label>Garantia da peça</label><input id="fGarPeca" placeholder="ex.: 90 dias"></div>
     </div>
     <div id="numWarn"></div>
+  </div>
+
+  <div class="card">
+    <h2>Fotos do equipamento <span class="small" id="fotoCont" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div class="fotos" id="fotos"></div>
+    <div class="row">
+      <label class="btn sec" style="margin:0;color:var(--azul2);font-size:15px">Tirar foto<input type="file" accept="image/*" capture="environment" id="fotoCam" class="hidden"></label>
+      <label class="btn sec" style="margin:0;color:var(--azul2);font-size:15px">Da galeria<input type="file" accept="image/*" multiple id="fotoGal" class="hidden"></label>
+    </div>
+    <label class="chk" style="font-size:14px"><input type="checkbox" id="fFotosPdf" checked> Mostrar as fotos no PDF</label>
   </div>
 
   <div class="card">
@@ -753,6 +775,22 @@ function load(){
   }catch(e){storageOK=false}
 }
 function save(){try{localStorage.setItem(KEY3,JSON.stringify(S));return true}catch(e){toast(e&&e.name==="QuotaExceededError"?"Memória cheia: use logo/assinatura menor ou faça backup":"Não foi possível salvar neste navegador",4000);return false}}
+/* ===== fotos (IndexedDB: muito mais espaço que o armazenamento comum) ===== */
+const FOTOS={};
+const IDB={_db:null,
+  open(){if(this._db)return Promise.resolve(this._db);return new Promise((ok,err)=>{const q=indexedDB.open("dellnotas",1);q.onupgradeneeded=()=>q.result.createObjectStore("fotos");q.onsuccess=()=>{this._db=q.result;ok(q.result)};q.onerror=()=>err(q.error)})},
+  async tx(mode,fn){const db=await this.open();return new Promise((ok,err)=>{const tx=db.transaction("fotos",mode),st=tx.objectStore("fotos");const r=fn(st);tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>err(tx.error);tx.onabort=()=>err(tx.error)})},
+  put(id,v){return this.tx("readwrite",s=>s.put(v,id))},get(id){return this.tx("readonly",s=>s.get(id))},del(id){return this.tx("readwrite",s=>s.delete(id))},
+  keys(){return this.tx("readonly",s=>s.getAllKeys())}};
+async function carregaFotos(lista){for(const f of lista||[]){if(!FOTOS[f.id]){try{FOTOS[f.id]=await IDB.get(f.id)||""}catch(_){FOTOS[f.id]=""}}}}
+/* apaga do aparelho as fotos que nenhum recibo/orçamento usa mais */
+async function limpaFotos(){try{const usadas=new Set([...S.recibos,...S.orcs].flatMap(r=>(r.fotos||[]).map(f=>f.id)));
+  const fid=F&&F.fotos?F.fotos.map(f=>f.id):[];fid.forEach(i=>usadas.add(i));
+  for(const k of await IDB.keys())if(!usadas.has(k)){await IDB.del(k);delete FOTOS[k]}}catch(_){}}
+function reduzFoto(file,max=1400,q=0.72){return new Promise((ok,err)=>{const u=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);
+    const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",q))};
+  img.onerror=()=>{URL.revokeObjectURL(u);err(new Error("img"))};img.src=u})}
 function toast(m,ms=2600){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms)}
 
 /* cálculos */
@@ -825,7 +863,7 @@ function renderList(){
   const cmp={num:(a,b)=>(parseInt(b.num)||0)-(parseInt(a.num)||0),data:(a,b)=>(b.data||"").localeCompare(a.data||"")||(b.criado||"").localeCompare(a.criado||""),valor:(a,b)=>total(b)-total(a),cli:(a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR")}[o];
   arr.sort(cmp);
   const nome=orc?"orçamento":"recibo";
-  $("#list").innerHTML=arr.length?arr.map(r=>{const s=status(r),sl=saldo(r);return`<div class="r" data-id="${r.id}"><div class="num">Nº ${esc(r.num)}</div><div class="info"><b>${esc(r.cliente)}</b><span>${fmtCurta(r.data)} · <span class="tag ${s}">${s}</span>${vencido(r)?' <span class="tag Vencido">Vencido</span>':""}${orc&&r.reciboId?' <span class="tag Conv">Recibo gerado</span>':""}</span></div><div class="val">${brl(total(r))}${sl>0?`<small>falta ${brl(sl)}</small>`:""}</div></div>`}).join("")
+  $("#list").innerHTML=arr.length?arr.map(r=>{const s=status(r),sl=saldo(r);return`<div class="r" data-id="${r.id}"><div class="num">Nº ${esc(r.num)}</div><div class="info"><b>${esc(r.cliente)}</b><span>${fmtCurta(r.data)} · <span class="tag ${s}">${s}</span>${vencido(r)?' <span class="tag Vencido">Vencido</span>':""}${orc&&r.reciboId?' <span class="tag Conv">Recibo gerado</span>':""}${r.fotos&&r.fotos.length?` <span class="tag" style="background:var(--claro);color:var(--azul2)">${r.fotos.length} foto${r.fotos.length>1?"s":""}</span>`:""}</span></div><div class="val">${brl(total(r))}${sl>0?`<small>falta ${brl(sl)}</small>`:""}</div></div>`}).join("")
    :`<div class="empty">${C.length?`Nenhum ${nome} encontrado.`:orc?"Nenhum orçamento ainda.<br>Toque em <b>+ Novo</b> e fale o orçamento — o app anota tudo.":"Nenhum recibo ainda.<br>Toque em <b>+ Novo</b> para criar o primeiro."}</div>`;
   $$("#list .r").forEach(el=>el.onclick=()=>preview(C.find(r=>r.id===el.dataset.id)));
   let info="";
@@ -841,7 +879,7 @@ $("#q").oninput=renderList;$("#ord").onchange=renderList;
 let F=null,formSujo=false;
 function novo(base,tipo=DOC,origemOrc=null){
   editing=null;const c=DB.cfg;
-  F={tipo,origemOrc,fala:"",clienteId:base?.clienteId||null,itens:base?base.itens.map(i=>({det:"",...i})):[{desc:"",det:"",qtd:1,preco:0}],
+  F={tipo,origemOrc,fala:"",fotos:base?(base.fotos||[]).map(f=>({...f})):[],fotosPdf:base?base.fotosPdf!==false:true,clienteId:base?.clienteId||null,itens:base?base.itens.map(i=>({det:"",...i})):[{desc:"",det:"",qtd:1,preco:0}],
      campos:base?(base.campos||[]).map(x=>({...x})):[],pags:[],modo:"int",forma:"Pix",formaData:hoje()};
   setForm({cliente:base?.cliente||"",cliTel:base?.cliTel||"",cliDoc:base?.cliDoc||"",cliEnd:base?.cliEnd||"",num:proxNumero(tipo),data:hoje(),venc:"",
     garServ:base?base.garServ:c.garServ,garPeca:base?base.garPeca:c.garPeca,obs:base?.obs||"",desc:base?.desc||0,descTipo:base?.descTipo||"v",acr:base?.acr||0,cancelado:false,
@@ -852,7 +890,7 @@ function editar(r){
   editing=r.id;
   const p=r.pags||[];const t=total(r);
   let modo="man";if(!p.length)modo="pen";else if(p.length===1&&Math.abs(p[0].valor-t)<0.005)modo="int";
-  F={tipo:r.tipo||"rec",origemOrc:null,fala:r.fala||"",clienteId:r.clienteId||null,itens:r.itens.map(i=>({det:"",...i})),campos:(r.campos||[]).map(x=>({...x})),pags:p.map(x=>({...x})),modo,
+  F={tipo:r.tipo||"rec",origemOrc:null,fala:r.fala||"",fotos:(r.fotos||[]).map(f=>({...f})),fotosPdf:r.fotosPdf!==false,clienteId:r.clienteId||null,itens:r.itens.map(i=>({det:"",...i})),campos:(r.campos||[]).map(x=>({...x})),pags:p.map(x=>({...x})),modo,
      forma:p[0]?.forma||"Pix",formaData:p[0]?.data||r.data};
   setForm(r);$("#btnDelete").classList.remove("hidden");drawAll();show("vForm");formSujo=false;
 }
@@ -868,7 +906,30 @@ function setForm(r){
   $("#fObs").value=r.obs||"";$("#fDesc").value=r.desc?(r.descTipo==="p"?fmtQ(r.desc):fmtIn(r.desc)):"";$("#fDescTipo").value=r.descTipo||"v";$("#fAcr").value=fmtIn(r.acr);$("#fCancel").checked=!!r.cancelado;
   $("#fForma").innerHTML=FORMAS.map(f=>`<option${f===F.forma?" selected":""}>${f}</option>`).join("");$("#fFormaData").value=F.formaData;
 }
-function drawAll(){drawCampos();drawItens();drawPays();setModo(F.modo);checkNum();linkInfo()}
+function drawFotos(){
+  $("#fFotosPdf").checked=F.fotosPdf;$("#fotoCont").textContent=F.fotos.length?`· ${F.fotos.length} de ${MAXF}`:"";
+  $("#fotos").innerHTML=F.fotos.map((f,i)=>`<div class="ft1">${FOTOS[f.id]?`<img src="${FOTOS[f.id]}" alt="">`:'<div class="ld">carregando…</div>'}<button class="x" data-fx="${i}" aria-label="Remover foto">×</button><input data-fl="${i}" placeholder="Legenda" value="${esc(f.leg||"")}"></div>`).join("");
+  $$("#fotos [data-fl]").forEach(el=>el.oninput=()=>{F.fotos[+el.dataset.fl].leg=el.value;formSujo=true});
+  $$("#fotos [data-fx]").forEach(b=>b.onclick=async()=>{if(!(await ask("Remover esta foto?","Remover",true)))return;F.fotos.splice(+b.dataset.fx,1);formSujo=true;drawFotos()});
+  $$("#fotos img").forEach((im,i)=>im.onclick=()=>verFoto(FOTOS[F.fotos[i].id]));
+}
+function verFoto(src){if(!src)return;openModal(`<img src="${src}" style="width:100%;border-radius:12px;display:block"><button class="btn sec block" style="margin-top:10px" id="vfX">Fechar</button>`);$("#vfX").onclick=closeModal}
+const MAXF=10;
+async function addFotos(files){
+  files=[...files];if(!files.length)return;
+  const cabe=MAXF-F.fotos.length;if(cabe<=0){toast(`Máximo de ${MAXF} fotos por documento`);return}
+  if(files.length>cabe)toast(`Só cabem mais ${cabe} foto(s) — as demais foram ignoradas`,3500);
+  let ok=0;
+  for(const f of files.slice(0,cabe)){
+    try{const d=await reduzFoto(f);const id="f"+uid();await IDB.put(id,d);FOTOS[id]=d;F.fotos.push({id,leg:""});ok++;drawFotos()}
+    catch(e){toast(e&&e.name==="QuotaExceededError"?"Sem espaço no aparelho para mais fotos":"Não foi possível ler uma das fotos",3500)}
+  }
+  if(ok){formSujo=true;toast(ok===1?"Foto adicionada":`${ok} fotos adicionadas`)}
+}
+$("#fotoCam").onchange=e=>{addFotos(e.target.files);e.target.value=""};
+$("#fotoGal").onchange=e=>{addFotos(e.target.files);e.target.value=""};
+$("#fFotosPdf").onchange=()=>{F.fotosPdf=$("#fFotosPdf").checked;formSujo=true};
+function drawAll(){carregaFotos(F.fotos).then(drawFotos);drawFotos();drawCampos();drawItens();drawPays();setModo(F.modo);checkNum();linkInfo()}
 $("#vForm").addEventListener("input",()=>formSujo=true);
 function linkInfo(){
   const c=F.clienteId&&DB.clientes.find(x=>x.id===F.clienteId);
@@ -978,7 +1039,7 @@ function updTot(){
 function checkNum(){const n=$("#fNum").value.trim();const dup=col(F.tipo).find(r=>String(r.num)===n&&r.id!==editing);
   $("#numWarn").innerHTML=dup?`<div class="alert err">Já existe ${F.tipo==="orc"?"o orçamento":"o recibo"} nº ${esc(n)} (${esc(dup.cliente)}). Use outro número.</div>`:"";return!dup}
 $("#fNum").oninput=checkNum;
-$("#btnCancel").onclick=async()=>{if(formSujo&&!(await ask("Descartar as alterações?","Descartar",true)))return;formSujo=false;renderList();show("vList")};
+$("#btnCancel").onclick=async()=>{if(formSujo&&!(await ask("Descartar as alterações?","Descartar",true)))return;if(F){F.fotos=[];limpaFotos()}formSujo=false;renderList();show("vList")};
 function salvarRecibo(){
   const cli=$("#fCliente").value.trim(),num=$("#fNum").value.trim().replace(/\D/g,"");
   const base=lerForm(false);
@@ -1004,7 +1065,7 @@ function salvarRecibo(){
   campos.forEach(x=>{if(!CAMPOS_SUG.some(s=>norm(s)===norm(x.n))&&!DB.app.camposUsados.some(s=>norm(s)===norm(x.n)))DB.app.camposUsados.push(x.n)});
   const old=editing?C.find(r=>r.id===editing):null;
   const r={...base,id:editing||uid(),num,cliente:cli,clienteId:c.id,cliTel:tel,cliDoc:doc,cliEnd:end,data:$("#fData").value,venc:F.modo==="int"?"":$("#fVenc").value,
-    garServ:$("#fGarServ").value.trim(),garPeca:$("#fGarPeca").value.trim(),obs:$("#fObs").value.trim(),campos,cancelado:$("#fCancel").checked,
+    garServ:$("#fGarServ").value.trim(),garPeca:$("#fGarPeca").value.trim(),obs:$("#fObs").value.trim(),campos,cancelado:$("#fCancel").checked,fotos:F.fotos.map(f=>({id:f.id,leg:(f.leg||"").trim()})),fotosPdf:F.fotosPdf,
     criado:old?.criado||new Date().toISOString(),alterado:new Date().toISOString()};
   if(orc){Object.assign(r,{tipo:"orc",pags:[],venc:"",cancelado:false,validade:$("#fValid").value,status:$("#fOStatus").value,fala:F.fala||old?.fala||"",reciboId:old?.reciboId||""})}
   else if(F.origemOrc)r.origemOrc=F.origemOrc;
@@ -1021,10 +1082,15 @@ $("#btnDelete").onclick=async()=>{
   const orc=F.tipo==="orc",C=col(F.tipo),r=C.find(x=>x.id===editing);if(!r)return;
   if(!(await ask(orc?`Excluir o orçamento nº ${r.num} de ${r.cliente}? Não dá para desfazer.`:`Excluir o recibo nº ${r.num} de ${r.cliente}? Não dá para desfazer. (Se só quer anular, marque “Recibo cancelado”.)`,"Excluir",true)))return;
   if(orc)DB.orcs=DB.orcs.filter(x=>x.id!==editing);else{DB.recibos=DB.recibos.filter(x=>x.id!==editing);DB.orcs.forEach(o=>{if(o.reciboId===editing)o.reciboId=""})}
-  save();editing=null;formSujo=false;renderList();show("vList");toast(orc?"Orçamento excluído":"Recibo excluído");
+  save();editing=null;formSujo=false;F.fotos=[];limpaFotos();renderList();show("vList");toast(orc?"Orçamento excluído":"Recibo excluído");
 };
 
 /* ===== HTML do recibo A4 ===== */
+function fotosHTML(r){
+  const fs=(r.fotos||[]).filter(f=>FOTOS[f.id]);if(!fs.length||r.fotosPdf===false)return"";
+  const rows=[];for(let i=0;i<fs.length;i+=2)rows.push(fs.slice(i,i+2));
+  return `<div class="fts" style="padding:0 44px"><div class="lb">Fotos do equipamento</div>${rows.map(rw=>`<div class="frow">${rw.map(f=>`<div class="fph"><img src="${FOTOS[f.id]}"><div>${esc(f.leg||"")}</div></div>`).join("")}</div>`).join("")}</div>`;
+}
 function reciboHTML(r,c=DB.cfg){
   const orc=isOrc(r),TIT=orc?"ORÇAMENTO":"RECIBO";
   const t=total(r),p=pago(r),s=status(r),sl=saldo(r),dv=descVal(r);
@@ -1077,6 +1143,7 @@ function reciboHTML(r,c=DB.cfg){
     <div class="ln">${esc(c.resp||c.nome)}<span>${orc?"Responsável pelo orçamento":"Assinatura do prestador de serviço"}</span></div></div>
     ${orc?`<div class="in"><div style="height:66px;display:flex;align-items:flex-end;justify-content:center;font-size:11.5px;color:#7a8796;padding-bottom:10px">${s==="Aprovado"?`<b style="color:#13804a;font-size:14px">✔ APROVADO${r.aprovadoEm?" em "+fmtCurta(r.aprovadoEm):""}</b>`:"Data: ____/____/______"}</div><div class="ln">${esc(r.cliente)}<span>De acordo — aprovação do cliente</span></div></div>`:""}</div>
   </div>
+  ${fotosHTML(r)}
   <div class="ft"><span>Criado em ${fmtDH(r.criado)}${r.alterado&&r.alterado!==r.criado?" · alterado em "+fmtDH(r.alterado):""}</span><span>${orc?"Orçamento":"Recibo"} nº ${esc(r.num)} · gerado em ${fmtDH(Date.now())}</span></div>
   </div>`;
 }
@@ -1116,7 +1183,7 @@ function termicaHTML(r,w,c=DB.cfg){
 let current=null;
 function fitPreview(){const h=$("#prevHolder"),el=h.firstElementChild;if(!el)return;const W=el.offsetWidth;const w=Math.min(window.innerWidth-16,W);const s=w/W;
   h.style.width=W+"px";h.style.transform=`scale(${s})`;h.style.marginLeft=((window.innerWidth-W*s)/2)+"px";h.style.height=el.offsetHeight*s+"px"}
-function preview(r){if(!r)return;current=r;const orc=isOrc(r);$("#prevHolder").innerHTML=reciboHTML(r);$("#pvTitle").textContent=(orc?"Orçamento":"Recibo")+" nº "+r.num+" · "+r.cliente;
+async function preview(r){if(!r)return;await carregaFotos(r.fotos);current=r;const orc=isOrc(r);$("#prevHolder").innerHTML=reciboHTML(r);$("#pvTitle").textContent=(orc?"Orçamento":"Recibo")+" nº "+r.num+" · "+r.cliente;
   $("#pvPay").classList.toggle("hidden",orc||saldo(r)<=0);$("#pvStatus").classList.toggle("hidden",!orc);$("#pvConv").classList.toggle("hidden",!orc);
   if(orc){const rec=r.reciboId&&DB.recibos.find(x=>x.id===r.reciboId);$("#pvConv").textContent=rec?"Ver recibo nº "+rec.num:"Gerar recibo"}$("#sheet").classList.remove("hidden");document.body.style.overflow="hidden";requestAnimationFrame(fitPreview)}
 window.addEventListener("resize",()=>{if(!$("#sheet").classList.contains("hidden"))fitPreview()});
@@ -1157,7 +1224,7 @@ const ICO={pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function menuEnviar(r){
   const tel=foneWA(r.cliTel),orc=isOrc(r);
   openModal(`<h3>Enviar / exportar ${orc?"orçamento":"recibo"} nº ${esc(r.num)}</h3>
-   ${orc?`<button class="opt" data-x="link" style="border-color:#1faa53;border-width:2px">${ICO.wa}<div><b>Enviar para aprovação (WhatsApp)</b><span>${tel?"Manda para "+esc(r.cliTel)+" ":""}um link: o cliente abre o orçamento e toca em Aprovar ou Recusar</span></div></button>`:""}
+   ${orc?`<button class="opt" data-x="link" style="border-color:#1faa53;border-width:2px">${ICO.wa}<div><b>Enviar para aprovação (WhatsApp)</b><span>${tel?"Manda para "+esc(r.cliTel)+" ":""}um link: o cliente abre o orçamento e toca em Aprovar ou Recusar${r.fotos&&r.fotos.length?". O link não leva as fotos — mande o PDF também":""}</span></div></button>`:""}
    <button class="opt" data-x="pdf">${ICO.pdf}<div><b>PDF (A4)</b><span>Para WhatsApp, e-mail, salvar em Arquivos</span></div></button>
    <button class="opt" data-x="img">${ICO.img}<div><b>Imagem (PNG)</b><span>Abre direto no WhatsApp como foto</span></div></button>
    <button class="opt" data-x="t58">${ICO.prn}<div><b>Impressora térmica 58 mm</b><span>PDF estreito para mini-impressora</span></div></button>
@@ -1206,15 +1273,17 @@ async function gerar(r,tipo,cfg=DB.cfg){
   if(gerando)return;
   if(!window.html2canvas||!window.jspdf){toast("Sem internet para gerar o arquivo — abrindo impressão (escolha compartilhar como PDF)",4000);imprimir(r,cfg);return}
   gerando=true;toast("Gerando…",8000);
-  try{
+  try{await carregaFotos(r.fotos);
     const area=$("#renderArea");const termica=tipo==="w58"||tipo==="w80";
     area.innerHTML=termica?termicaHTML(r,tipo,cfg):reciboHTML(r,cfg);const el=area.firstElementChild;
     if(!termica){el.style.boxShadow="none";if(tipo==="a4"){el.style.minHeight="0";el.style.paddingBottom="26px";const ft=el.querySelector(".ft");ft.style.position="static";ft.style.margin="34px 44px 0"}}
     await Promise.all([...el.querySelectorAll("img")].map(i=>i.complete?0:new Promise(ok=>{i.onload=i.onerror=ok})));
     try{await Promise.race([document.fonts.ready,new Promise(ok=>setTimeout(ok,1500))])}catch(_){}
-    const W=el.offsetWidth,scale=termica?2.5:2;
+    const W=el.offsetWidth,H=el.offsetHeight;
+    /* iPhone não desenha imagens com mais de ~16 milhões de pixels: reduz a escala em documentos longos (muitas fotos) */
+    const scale=Math.max(1,Math.min(termica?2.5:2,Math.sqrt(15e6/(W*H))));
     const top0=el.getBoundingClientRect().top;
-    const cuts=[...el.querySelectorAll(".band,.cards,.chipsr,tr,.tt,.ext,.obs,.sig,.ft")].map(n=>Math.round(n.getBoundingClientRect().bottom-top0));
+    const cuts=[...el.querySelectorAll(".band,.cards,.chipsr,tr,.tt,.ext,.obs,.sig,.frow,.ft")].map(n=>Math.round(n.getBoundingClientRect().bottom-top0));
     const canvas=await html2canvas(el,{scale,backgroundColor:"#fff",useCORS:true,logging:false,windowWidth:W});
     if(tipo==="png"){const blob=await new Promise(ok=>canvas.toBlob(ok,"image/png"));area.innerHTML="";toast("Pronto");await compartilhar(blob,nomeArq(r,"png"),"image/png");return}
     const {jsPDF}=window.jspdf;let pdf;
@@ -1383,10 +1452,15 @@ $("#sigSave").onclick=()=>{if(!sctx){toast("Desenhe a assinatura no quadro");ret
   DB.cfg.sig=cv.toDataURL("image/png");DB.cfg.useSig=true;$("#cUseSig").checked=true;dirty=false;if(save())toast("Assinatura salva e ativada")};
 /* backup */
 $("#bkExport").onclick=async()=>{DB.app.ultBackup=new Date().toISOString();save();
-  const name=`backup_recibos_${hoje()}.json`;await compartilhar(new Blob([JSON.stringify(S)],{type:"application/json"}),name,"application/json");fillCfg()};
+  const ids=[...new Set([...S.recibos,...S.orcs].flatMap(r=>(r.fotos||[]).map(f=>f.id)))];const fotos={};
+  if(ids.length)toast("Preparando backup com fotos…",5000);
+  for(const id of ids){try{const d=FOTOS[id]||await IDB.get(id);if(d)fotos[id]=d}catch(_){}}
+  const name=`backup_recibos_${hoje()}.json`;await compartilhar(new Blob([JSON.stringify({...S,fotos})],{type:"application/json"}),name,"application/json");fillCfg()};
 $("#bkImportBtn").onclick=()=>$("#bkImport").click();
-$("#bkImport").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{
+$("#bkImport").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=async()=>{
   try{let d=JSON.parse(fr.result);if(!d||!Array.isArray(d.recibos))throw 0;
+    let nf=0;if(d.fotos&&typeof d.fotos==="object"){for(const[id,v]of Object.entries(d.fotos)){try{if(!(await IDB.get(id))){await IDB.put(id,v);nf++}}catch(_){}}}
+    delete d.fotos;
     if(!(d.v===3&&Array.isArray(d.empresas)))d=deV2(d);
     const vazio=!S.recibos.length;
     d.empresas.forEach(e=>{const i=S.empresas.findIndex(x=>x.id===e.id);if(i<0)S.empresas.push({...EMP_BASE,...e});else if(vazio)S.empresas[i]={...EMP_BASE,...e}});
@@ -1398,7 +1472,7 @@ $("#bkImport").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new 
     (d.orcs||[]).forEach(r=>{if(oids.has(r.id)||onums.has(k(r,r.num)))return;S.orcs.push(r)});
     const cids=new Set(S.clientes.map(c=>c.id)),cn=new Set(S.clientes.map(c=>k(c,norm(c.nome))));(d.clientes||[]).forEach(c=>{if(!cids.has(c.id)&&!cn.has(k(c,norm(c.nome))))S.clientes.push(c)});
     const pn=new Set(S.produtos.map(p=>k(p,norm(p.desc))));(d.produtos||[]).forEach(p=>{if(!pn.has(k(p,norm(p.desc))))S.produtos.push(p)});
-    save();aplicaEmpresa();fillCfg();renderList();toast(`${add} recibo(s) importado(s)${skip?`, ${skip} já existiam`:""}`,3500)}
+    save();aplicaEmpresa();fillCfg();renderList();toast(`${add} recibo(s) importado(s)${skip?`, ${skip} já existiam`:""}${nf?`, ${nf} foto(s)`:""}`,3500)}
   catch(err){toast("Arquivo de backup inválido")}};fr.readAsText(f);e.target.value=""};
 
 /* ===== empresas ===== */
@@ -1429,8 +1503,8 @@ $("#hdSub").onclick=menuEmpresas;
 $("#cfgTrocar").onclick=menuEmpresas;
 $("#cfgExcluir").onclick=async()=>{
   if(S.empresas.length<2){toast("É preciso ter pelo menos uma empresa");return}
-  const n=DB.recibos.length;
-  if(n){toast(`Esta empresa tem ${n} recibo(s). Exclua ou exporte os recibos antes.`,4000);return}
+  const n=DB.recibos.length,no=DB.orcs.length;
+  if(n||no){toast(`Esta empresa tem ${n} recibo(s) e ${no} orçamento(s). Exclua-os antes.`,4000);return}
   if(!(await ask(`Excluir a empresa ${DB.cfg.nome}? Clientes e catálogo dela também serão apagados.`,"Excluir",true)))return;
   const id=S.ativa;S.empresas=S.empresas.filter(e=>e.id!==id);S.clientes=S.clientes.filter(x=>x.empresaId!==id);S.produtos=S.produtos.filter(x=>x.empresaId!==id);
   S.ativa=S.empresas[0].id;save();aplicaEmpresa();fillCfg();toast("Empresa excluída");
@@ -1526,7 +1600,7 @@ function abrirViewer(){
 
 /* ===== início ===== */
 load();aplicaTema();
-if(/^#ver=/.test(location.hash))abrirViewer();else{aplicaEmpresa();renderList();show("vList")}
+if(/^#ver=/.test(location.hash))abrirViewer();else{aplicaEmpresa();renderList();show("vList");setTimeout(limpaFotos,3000)}
 if("serviceWorker"in navigator&&location.protocol==="https:"&&!/claude(usercontent)?\.(ai|com)$/.test(location.hostname)){
   fetch("sw.js",{method:"HEAD"}).then(r=>{if(r.ok)navigator.serviceWorker.register("sw.js")}).catch(()=>{})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
