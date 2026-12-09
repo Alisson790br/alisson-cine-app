@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
+<meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -441,7 +442,8 @@
     busy = true; setActionsDisabled(true);
     progress(null, 'Baixando...');
     try{
-      const r = await fetch(src);
+      // sem 'Referer': o X e o TikTok recusam downloads que dizem vir de outro site
+      const r = await fetch(src, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' });
       if(!r.ok){
         let msg = ''; try { msg = (await r.json()).msg || ''; } catch {}
         if(WORKER && r.status === 403 && /domínio/i.test(msg)){ const e = new Error(OLD_WORKER); e.final = true; throw e; }
@@ -471,7 +473,7 @@
       progressDone('');
       if(e.final){ showMsg(e.message); }
       else if(!WORKER){
-        showFallback(fileUrl, kind);
+        showFallback(fileUrl, kind, e && e.message);
       } else {
         showMsg('Falha ao baixar (' + e.message + '). O link pode ter expirado: busque de novo.');
       }
@@ -482,7 +484,7 @@
   // então mandamos o link do arquivo para um Atalho que baixa e salva na galeria.
   let fbUrl = '';
   function shortcutName(){ return (store.get('shortcut', '') || 'Saver Baixar').trim() || 'Saver Baixar'; }
-  function showFallback(fileUrl, kind){
+  function showFallback(fileUrl, kind, reason){
     fbUrl = fileUrl;
     const audio = kind === 'audio';
     $('fbShortcut').classList.toggle('hidden', audio);
@@ -490,6 +492,7 @@
     $('fbText').textContent = audio
       ? 'O iPhone não deixa o app baixar esse áudio direto. Toque em "Abrir o arquivo", depois em Compartilhar ⬆︎ e "Salvar em Arquivos". (Com o Worker configurado em ⚙︎ isso fica automático.)'
       : 'O iPhone não deixa o app baixar esse arquivo direto. Use o Atalho para salvar na galeria (crie uma vez, instruções abaixo) ou configure o Worker em ⚙︎.';
+    if(reason) $('fbText').textContent += ' (Motivo técnico: ' + reason + ')';
     $('fbHow').classList.toggle('hidden', audio);
     if(!store.get('fbSeen', false)){ $('fbHow').open = true; store.set('fbSeen', true); }
     $('fallback').classList.remove('hidden');
