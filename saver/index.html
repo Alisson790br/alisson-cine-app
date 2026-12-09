@@ -59,6 +59,10 @@
   .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes sp{to{transform:rotate(360deg)}}
   .hidden{display:none!important}
+  .how{margin-top:12px;background:#0f0f16;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+  .how summary{font-weight:600;cursor:pointer}
+  .how ol{padding-left:20px;margin:10px 0 4px}
+  .how li{margin-bottom:6px}
   .seg{display:flex;background:#0f0f16;border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:10px}
   .seg button{flex:1;border:0;background:none;color:var(--mut);padding:10px;border-radius:9px;font-weight:600}
   .seg button.on{background:#23232f;color:var(--txt)}
@@ -107,6 +111,23 @@
     <div class="bar" id="bar"><i></i></div>
     <div class="ptxt" id="ptxt"></div>
     <button class="btn ok full hidden" id="saveBtn">Salvar na galeria / Arquivos</button>
+    <div id="fallback" class="hidden">
+      <div class="hint" id="fbText"></div>
+      <button class="btn ok full" id="fbShortcut">Salvar na galeria com o Atalho</button>
+      <button class="btn sec full" id="fbOpen">Abrir o arquivo</button>
+      <details class="how" id="fbHow">
+        <summary>Como criar o Atalho (só 1 vez)</summary>
+        <ol>
+          <li>Abra o app <b>Atalhos</b> e toque em <b>+</b>.</li>
+          <li>Toque no nome no topo e renomeie para <b id="fbName">Saver Baixar</b> (igual ao nome em ⚙︎).</li>
+          <li>Toque em <b>Adicionar Ação</b>, busque <b>Obter Conteúdo do URL</b> e toque nela.</li>
+          <li>Toque no campo azul <b>URL</b> e escolha <b>Entrada do Atalho</b>.</li>
+          <li>Busque e adicione a ação <b>Salvar no Álbum de Fotos</b> (ela já usa o "Conteúdo do URL").</li>
+          <li>Toque em <b>OK</b>. Na 1ª vez o iPhone pede permissão para acessar a internet e as Fotos: toque em <b>Permitir Sempre</b>.</li>
+        </ol>
+        <div class="hint">Se o Atalho abrir mas não salvar nada: no topo dele, em "Receber ... de Nenhum lugar", troque para <b>Folha de Compartilhamento</b> e marque Texto e URLs.</div>
+      </details>
+    </div>
   </div>
 
   <div class="card hist hidden" id="histCard">
@@ -125,6 +146,8 @@
     <button class="btn" id="cfgSave" style="flex:1">Salvar</button>
   </div>
   <div class="ptxt" id="cfgMsg"></div>
+  <label for="scName">Nome do Atalho do iPhone (para salvar sem Worker)</label>
+  <input id="scName" type="text" placeholder="Saver Baixar" autocapitalize="off" spellcheck="false">
 </dialog>
 
 <script>
@@ -337,7 +360,7 @@
 
   function resetResult(){
     $('result').classList.add('hidden'); readyFile = null; current = null;
-    $('saveBtn').classList.add('hidden'); progressDone('');
+    $('saveBtn').classList.add('hidden'); $('fallback').classList.add('hidden'); progressDone('');
   }
 
   function makeBtn(label, primary, onClick){
@@ -412,7 +435,7 @@
   async function downloadFile(fileUrl, base, mime, kind){
     if(busy) return;
     if(!fileUrl){ showMsg('Link do arquivo não encontrado.'); return; }
-    clearMsg(); readyFile = null; $('saveBtn').classList.add('hidden');
+    clearMsg(); readyFile = null; $('saveBtn').classList.add('hidden'); $('fallback').classList.add('hidden');
     const src = WORKER ? `${WORKER}/file?u=${encodeURIComponent(fileUrl)}&name=${encodeURIComponent(base + extFor(mime, kind))}` : fileUrl;
 
     busy = true; setActionsDisabled(true);
@@ -448,13 +471,35 @@
       progressDone('');
       if(e.final){ showMsg(e.message); }
       else if(!WORKER){
-        showMsg('O iPhone bloqueou o download direto. Abri o arquivo em outra aba: toque em Compartilhar ⬆︎ e depois "Salvar Vídeo" (ou segure a foto e "Salvar na Fotos"). Para evitar isso, configure o Worker em ⚙︎.', 'info');
-        window.open(fileUrl, '_blank');
+        showFallback(fileUrl, kind);
       } else {
         showMsg('Falha ao baixar (' + e.message + '). O link pode ter expirado: busque de novo.');
       }
     }finally{ busy = false; setActionsDisabled(false); }
   }
+
+  // Sem Worker o navegador bloqueia o download (CORS). O app Atalhos não tem essa trava,
+  // então mandamos o link do arquivo para um Atalho que baixa e salva na galeria.
+  let fbUrl = '';
+  function shortcutName(){ return (store.get('shortcut', '') || 'Saver Baixar').trim() || 'Saver Baixar'; }
+  function showFallback(fileUrl, kind){
+    fbUrl = fileUrl;
+    const audio = kind === 'audio';
+    $('fbShortcut').classList.toggle('hidden', audio);
+    $('fbName').textContent = shortcutName();
+    $('fbText').textContent = audio
+      ? 'O iPhone não deixa o app baixar esse áudio direto. Toque em "Abrir o arquivo", depois em Compartilhar ⬆︎ e "Salvar em Arquivos". (Com o Worker configurado em ⚙︎ isso fica automático.)'
+      : 'O iPhone não deixa o app baixar esse arquivo direto. Use o Atalho para salvar na galeria (crie uma vez, instruções abaixo) ou configure o Worker em ⚙︎.';
+    $('fbHow').classList.toggle('hidden', audio);
+    if(!store.get('fbSeen', false)){ $('fbHow').open = true; store.set('fbSeen', true); }
+    $('fallback').classList.remove('hidden');
+  }
+  $('fbShortcut').onclick = () => {
+    if(!fbUrl) return;
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(shortcutName()) +
+      '&input=text&text=' + encodeURIComponent(fbUrl);
+  };
+  $('fbOpen').onclick = () => { if(fbUrl) window.open(fbUrl, '_blank'); };
 
   async function saveReady(){
     if(!readyFile) return;
@@ -514,12 +559,14 @@
   };
   $('saveBtn').onclick = saveReady;
 
-  $('cfgBtn').onclick = () => { $('worker').value = WORKER; $('cfgMsg').textContent = ''; $('cfg').showModal(); };
+  $('cfgBtn').onclick = () => { $('worker').value = WORKER; $('scName').value = store.get('shortcut', '') || ''; $('cfgMsg').textContent = ''; $('cfg').showModal(); };
   $('cfg').addEventListener('click', e => { if(e.target === $('cfg')) $('cfg').close(); });
   $('cfgSave').onclick = () => {
     let v = $('worker').value.trim().replace(/\/+$/, '');
     if(v && !/^https:\/\//i.test(v)) v = 'https://' + v.replace(/^http:\/\//i,'');
-    WORKER = v; store.set('worker', v); updateModeHint(); $('cfg').close();
+    WORKER = v; store.set('worker', v);
+    store.set('shortcut', $('scName').value.trim());
+    updateModeHint(); $('cfg').close();
   };
   $('cfgTest').onclick = async () => {
     let v = $('worker').value.trim().replace(/\/+$/, '');

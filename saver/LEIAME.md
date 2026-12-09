@@ -21,6 +21,12 @@ Sem ele, o iPhone costuma bloquear o download direto e o app abre o vídeo numa 
 Se você já tinha o Worker: Cloudflare > seu Worker > Edit code > apague tudo > cole o `worker.js` novo > Deploy.
 No app, ⚙︎ > Testar deve mostrar "✅ Worker atualizado". Se mostrar "Worker antigo", o TikTok continua funcionando, mas o X não.
 
+## Sem Worker: Atalho do iPhone (salva direto na galeria)
+Quando o iPhone bloqueia o download, o app mostra o botão "Salvar na galeria com o Atalho".
+Crie uma vez no app Atalhos: novo atalho chamado **Saver Baixar** com as ações
+**Obter Conteúdo do URL** (URL = Entrada do Atalho) e **Salvar no Álbum de Fotos**.
+O passo a passo completo aparece dentro do app.
+
 ## Uso
 - **Vídeo / Só áudio**: escolha no topo. "Só áudio" vale para o TikTok e baixa o som do post (MP3 ou M4A). Áudio vai para o app **Arquivos** (a galeria não guarda áudio).
 - **X (Twitter)**: no post, Compartilhar > Copiar link. Baixa vídeos na maior qualidade disponível, GIFs (como MP4) e fotos em resolução original. Se o post só cita outro com vídeo, baixa o vídeo do post citado.
