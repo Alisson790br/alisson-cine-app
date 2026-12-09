@@ -1,5 +1,5 @@
 // Cache só da "casca" do app. Buscas e downloads sempre vão para a rede.
-const CACHE = 'saver-v1';
+const CACHE = 'saver-v2';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

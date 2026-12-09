@@ -1,7 +1,7 @@
 {
   "name": "Alisson Saver",
   "short_name": "Saver",
-  "description": "Baixe vídeos do TikTok em HD pelo link",
+  "description": "Baixe vídeos e áudios do TikTok e vídeos do X (Twitter) pelo link",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
