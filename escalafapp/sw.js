@@ -1,5 +1,5 @@
 /* Service worker: deixa o app funcionando offline (iPhone/navegador). */
-const CACHE = 'escalafapp-v4';
+const CACHE = 'escalafapp-v5';
 const CORE = [
   './', './index.html', './css/app.css', './js/app.js', './js/engine.js', './js/ocr.js', './js/config.js',
   './vendor/tesseract.min.js', './vendor/worker.min.js',
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   // arquivos do app: rede primeiro (pega atualizações), cache se offline
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: 'no-store' }).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))

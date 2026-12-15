@@ -178,6 +178,23 @@
     publishing = true;
     const headers = { Authorization: 'Bearer ' + sc.token, Accept: 'application/vnd.github+json' };
     try {
+      // PROTEÇÃO: nunca publicar por cima de uma escala mais nova que este aparelho ainda não recebeu
+      const g0 = await fetch(apiUrl() + '?ref=main&t=' + Date.now(), { headers, cache: 'no-store' });
+      if (g0.status === 401 || g0.status === 403) throw new Error('token');
+      if (g0.ok) {
+        const info = await g0.json();
+        if (canRead()) {
+          const remote = await decryptPayload(atob(String(info.content || '').replace(/\s/g, '')) || await fetchRemoteText());
+          if ((remote.publishedAt || 0) > (sc.lastApplied || 0) && remote.teams && remote.teams.length) {
+            db.teams = remote.teams; sc.lastApplied = remote.publishedAt; sc.lastSha = info.sha; if (db.me) findMeRelink(); save(); if (!imp) render();
+            toast('Havia uma escala mais nova publicada — ela foi carregada. Refaça sua alteração se precisar.');
+            return false;
+          }
+        } else if (info.sha && sc.lastSha !== info.sha) {
+          sc.pubError = 'Há uma escala mais nova publicada. Restaure o backup mais recente antes de publicar.';
+          save(); toast(sc.pubError); return false;
+        }
+      } else if (g0.status !== 404) throw new Error('rede');
       const publishedAt = Date.now();
       const body = await encryptPayload({ publishedAt, teams: cleanTeams(db.teams) });
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -187,6 +204,7 @@
         if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error('rede');
         const r = await fetch(apiUrl(), { method: 'PUT', headers, body: JSON.stringify({ message: 'EscalaFapp: escala atualizada', content: btoa(body), sha, branch: 'main' }) });
         if (r.ok) {
+          try { sc.lastSha = ((await r.json()).content || {}).sha || sc.lastSha; } catch (e) {}
           sc.lastPublished = publishedAt; sc.lastApplied = publishedAt; sc.pubError = '';
           save(); if (manual) toast('Escala publicada para a equipe');
           return true;
@@ -644,7 +662,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.4 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.5 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -966,6 +984,24 @@
     if (tab !== 'me') { go('me'); return true; }
     return false;
   }
+
+  // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
+  const APP_VER = '2.5';
+  async function checkWebVersion() {
+    if (window.AndroidOCR || location.protocol !== 'https:') return;
+    try {
+      const v = (await (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim();
+      if (v && v !== APP_VER && sessionStorage.getItem('reloadedFor') !== v) {
+        sessionStorage.setItem('reloadedFor', v);
+        toast('Atualizando o EscalaFapp…');
+        try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+        try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+        setTimeout(() => location.reload(), 600);
+      }
+    } catch (e) {}
+  }
+  setTimeout(checkWebVersion, 800);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkWebVersion(); });
 
   // iPhone: registra o modo offline e mostra dica de instalação
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
