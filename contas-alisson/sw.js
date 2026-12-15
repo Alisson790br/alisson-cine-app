@@ -1,4 +1,4 @@
-const V = 'contas-alisson-1.0.0';
+const V = 'contas-alisson-1.1.0';
 const CORE = ['./', 'index.html', 'core.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('contas-alisson') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -48,7 +48,7 @@
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
   // ---------------- estado da tela ----------------
-  let mesV = hojeYM(), aba = 'mes', filtro = 'todas', diaSel = null, busca = '';
+  let mesV = hojeYM(), aba = 'mes', filtro = 'todas', diaSel = null, busca = '', animar = null; // animar = 'AAAA-MM-DD' do carimbo novo
 
   // ---------------- utilidades de interface ----------------
   let toastT;
@@ -194,7 +194,9 @@
       }
       if (mesV === atual && d === hoje.getDate()) cls += ' today';
       if (diaSel === d) cls += ' sel';
-      html += '<button class="' + cls + '" data-dia="' + d + '">' + d + (os.length ? '<small>' + compacto(os.reduce((a, o) => a + o.valor, 0)) + '</small>' : '') + '</button>';
+      const todasPagas = os.length && os.every(o => o.status === 'paga'), algumaPaga = os.some(o => o.status === 'paga');
+      html += '<button class="' + cls + '" data-dia="' + d + '">' + (todasPagas ? carimbo(mesV + '-' + C.pad(d), d, '✓') :
+        d + (os.length ? '<small>' + compacto(os.reduce((a, o) => a + o.valor, 0)) + '</small>' : '') + (algumaPaga ? '<span class="part" title="Parte paga"></span>' : '')) + '</button>';
     }
     html += '</div><div class="legend"><span><i style="background:var(--pri)"></i>A pagar</span><span><i style="background:var(--warn)"></i>Próximos dias</span><span><i style="background:var(--bad)"></i>Atrasada</span><span><i style="background:var(--ok)"></i>Paga</span></div></div>';
 
@@ -213,11 +215,13 @@
     const grupos = []; vis.forEach(o => { const g = grupos[grupos.length - 1]; if (g && g.dia === o.dia) g.os.push(o); else grupos.push({ dia: o.dia, data: o.data, os: [o] }); });
     for (const g of grupos) {
       const soma = g.os.reduce((a, o) => a + o.valor, 0), fds = g.data.getDay() === 0 || g.data.getDay() === 6;
-      html += '<div class="grp"><div class="gh"><div class="dt"><b>' + C.pad(g.dia) + '</b><span>' + SEM[g.data.getDay()] + '</span></div><div class="ln"></div>' + (fds ? '<span class="tag">fim de semana</span>' : '') + '<div class="sum">' + C.brl(soma) + '</div></div>';
-      html += g.os.map(itemHTML).join('') + '</div>';
+      const diaPago = porDia[g.dia].every(o => o.status === 'paga'); // considera todas as contas do dia, não só as do filtro
+      html += '<div class="grp"><div class="gh"><div class="dt">' + (diaPago ? carimbo(mesV + '-' + C.pad(g.dia), C.pad(g.dia), SEM[g.data.getDay()]) : '<b>' + C.pad(g.dia) + '</b><span>' + SEM[g.data.getDay()] + '</span>') + '</div><div class="ln"></div>' + (fds ? '<span class="tag">fim de semana</span>' : '') + '<div class="sum">' + C.brl(soma) + '</div></div>';
+      html += g.os.map(o => itemHTML(o)).join('') + '</div>';
     }
-    $('#v-mes').innerHTML = html; ligarMes();
+    $('#v-mes').innerHTML = html; ligarMes(); animar = null;
   }
+  const carimbo = (chave, dia, rodape) => '<span class="stamp' + (animar === chave ? ' pop' : '') + '"><em>PAGO</em><b>' + dia + '</b><i>' + rodape + '</i></span>';
   const ROT = { paga: 'Paga', atrasada: 'Atrasada', hoje: 'Vence hoje', breve: 'Em breve', futura: 'A pagar' };
   function itemHTML(o, mostrarMes) {
     const sub = [o.b.categoria, o.parcela ? 'parcela ' + o.parcela : null, o.est ? 'valor estimado' : null, o.reg.dia ? 'vencimento ajustado' : null, mostrarMes ? 'venceu ' + o.data.toLocaleDateString('pt-BR') : null].filter(Boolean).join(' · ');
@@ -272,7 +276,9 @@
   }
   function alternarPago(id, s) {
     const r = reg(id, s), era = !!(r && r.pago), copia = r ? JSON.parse(JSON.stringify(r)) : null;
-    marcarPago(id, s, !era); salvar(); vib(); render();
+    marcarPago(id, s, !era); salvar(); vib();
+    if (!era) { const o = C.contasDoMes(st, s, hojeD()).find(x => x.b.id === id); if (o) animar = s + '-' + C.pad(o.dia); }
+    render();
     const b = st.bills.find(x => x.id === id);
     toast((era ? 'Desmarcada: ' : 'Paga: ') + (b ? b.nome : ''), () => {
       if (copia) { st.mes[id] = st.mes[id] || {}; st.mes[id][s] = copia; } else if (st.mes[id]) delete st.mes[id][s];
@@ -651,7 +657,7 @@
       '<div class="set"><div>Seus dados ficam só neste aparelho<small>Nada vai para servidor. Se apagar o app da tela de início ou limpar os dados do navegador, perde tudo: faça backup de vez em quando.</small></div></div>' +
       '<button class="set" id="aInst"><div>Como instalar<small>iPhone (Safari) e Android (Chrome)</small></div><span class="go">›</span></button>' +
       '<button class="set" id="aZerar" style="color:var(--bad)"><div>Apagar todos os dados</div></button>' +
-      '<div class="set"><div><small>Contas Alisson · versão 1.0</small></div></div></div>';
+      '<div class="set"><div><small>Contas Alisson · versão 1.1</small></div></div></div>';
     const el = $('#v-ajustes'); el.innerHTML = html;
     el.querySelector('#aAll').onclick = () => exportarICS(ativas);
     const ash = el.querySelector('#aShare'); if (ash) ash.onclick = async () => {
