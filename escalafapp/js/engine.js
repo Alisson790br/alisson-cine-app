@@ -6,7 +6,7 @@
   'use strict';
 
   const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
-  const VALUE_CODES = ['T', 'FO', 'FÉRIAS', 'DAYOFF'];
+  const VALUE_CODES = ['T', 'FO', 'FÉRIAS', 'DAYOFF', 'FONATAL', 'FOANO'];
 
   function norm(s) {
     return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
@@ -145,6 +145,7 @@
     let tf = null;
     const deg = estimateSkew(img);
     let g = detectGrid(deg ? transformImage(img, deg, 1).img : img);
+    const g0 = g;
     const hs = g.rows.map(r => r.y1 - r.y0).sort((a, b) => a - b);
     const med = hs.length ? hs[hs.length >> 1] : 30;
     let scale = 1;
@@ -156,7 +157,10 @@
     }
     let els = elements || [];
     if (tf && els.length) els = els.map(e => { const [a, b] = tf.map(e.x0, e.y0), [c, d] = tf.map(e.x1, e.y1); return { text: e.text, x0: Math.min(a, c), y0: Math.min(b, d), x1: Math.max(a, c), y1: Math.max(b, d) }; });
-    return { img, elements: els, deg, scale };
+    // grade detectada antes de ampliar, convertida para a escala nova (linhas finas às vezes somem ao ampliar)
+    const sc = v => Math.round((v + 0.5) * scale - 0.5);
+    const grid0 = scale > 1.05 ? { rows: g0.rows.map(r => ({ y0: sc(r.y0) + 1, y1: sc(r.y1) - 1 })), cols: g0.cols.map(c => ({ x0: sc(c.x0) + 1, x1: sc(c.x1) - 1 })) } : null;
+    return { img, elements: els, deg, scale, grid0 };
   }
 
   // ---------- análise de tinta de uma célula ----------
@@ -189,7 +193,7 @@
           if (mask[q] && !lab[q]) { lab[q] = id; st.push(q); }
         }
       }
-      const isRule = (cy1 - cy0 + 1) >= h * 0.8 && (cx1 - cx0 + 1) <= 4; // resto de linha da grade
+      const isRule = cy0 <= 1 && cy1 >= h - 2 && (cx1 - cx0 + 1) <= 4; // resto de linha da grade (atravessa a célula inteira)
       const isEdge = (cx1 - cx0 + 1) >= w * 0.9 && (cy1 - cy0 + 1) <= 4;
       if (n >= 2 && !isRule && !isEdge) comps.push({ n, x0: cx0, y0: cy0, x1: cx1, y1: cy1 });
     }
@@ -230,6 +234,8 @@
   function matchValue(text) {
     const t = norm(text).replace(/[^A-Z0-9]/g, '');
     if (!t) return null;
+    if (/NAT|ATAL|NATA/.test(t)) return 'FONATAL';
+    if (/^F?O?ANO$|OANO|FOAN|ANON|^.?ANO$/.test(t)) return 'FOANO';
     if (/^(T|I|7|1|L|J|Y|TT)$/.test(t)) return 'T';
     if (/^(FO|F0|EO|E0|PO|RO|FD|FQ|FC|F|O|0|FOO|FOI|TO|FG|FA)$/.test(t)) return 'FO';
     if (/FER|ERIA|RIAS|FERI/.test(t)) return 'FÉRIAS';
@@ -320,7 +326,7 @@
   function cleanName(text) {
     let t = (text || '').replace(/[|_\[\]{}()<>"“”'`~^*#@$%&=+\\\/;:,.!?0-9]/g, ' ').replace(/\s+/g, ' ').trim();
     // remove letras soltas no fim/início (ruído)
-    t = t.split(' ').filter((w, i, a) => w.length > 1 || (a.length > 1 && /[A-Za-zÀ-ÿ]/.test(w) && i > 0 && i < a.length - 1)).join(' ');
+    t = t.split(' ').filter((w, i, a) => w.length > 1 || (a.length > 1 && /[A-ZÀ-Ý]/.test(w) && i > 0)).join(' ');
     return t.split(' ').map(w => w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w).join(' ').replace(/\b(Da|De|Do|Dos|Das|E)\b/g, s => s.toLowerCase());
   }
 
@@ -351,7 +357,8 @@
     const progress = opts.onProgress || (() => {});
     const nz = normalize(img, opts.elements);
     img = nz.img; opts = Object.assign({}, opts, { elements: nz.elements });
-    const grid = detectGrid(img);
+    let grid = detectGrid(img);
+    if (nz.grid0 && nz.grid0.rows.length + nz.grid0.cols.length > grid.rows.length + grid.cols.length) grid = nz.grid0;
     const { rows } = grid;
     let cols = grid.cols;
     // recupera colunas de dias que se fundiram (linha vertical apagada na foto)
@@ -387,9 +394,9 @@
       }
       if (e - s > bestRun.e - bestRun.s) bestRun = { s, e };
     }
-    const dayCols = []; for (let j = bestRun.s; j <= bestRun.e; j++) dayCols.push(j);
+    let dayCols = []; for (let j = bestRun.s; j <= bestRun.e; j++) dayCols.push(j);
     if (dayCols.length < 5) throw new Error('Não identifiquei as colunas dos dias.');
-    const timeCol = bestRun.s - 1 >= 0 ? bestRun.s - 1 : null;
+    let timeCol = bestRun.s - 1 >= 0 ? bestRun.s - 1 : null;
     let nameCol = timeCol != null && timeCol - 1 >= 0 ? timeCol - 1 : null;
     const avgDayW = widths.slice(bestRun.s, bestRun.e + 1).reduce((a, b) => a + b, 0) / dayCols.length;
     if (nameCol != null && widths[nameCol] < avgDayW * 1.2) nameCol = null;
@@ -424,23 +431,60 @@
         const v = parse(h);
         if (v) { votes.set(v, { n: 2, conf: 190, raw: h }); firstRaw = h; }
       }
-      for (const sc of (kind === 'name' ? [70, 50] : [70, 92, 115])) {
+      const passes = kind === 'name'
+        ? [['name', 50], ['namePor', 36], ['name', 36], ['namePor', 50], ['name', 70]]
+        : [[kind, 70], [kind, 92], [kind, 115]];
+      for (const [kd, sc] of passes) {
         if (votes.size === 1 && [...votes.values()][0].n >= 2 && h) break; // ML Kit já leu com sucesso
-        const r = ocrText(await ocr(cellImage(img, rows[ri], cols[ci], sc), kind));
+        const r = ocrText(await ocr(cellImage(img, rows[ri], cols[ci], sc), kd));
         const raw = (r.text || '').trim(); if (!firstRaw) firstRaw = raw;
         const v = parse(raw);
-        if (v) { const e = votes.get(v) || { n: 0, conf: 0, raw }; e.n++; e.conf += r.conf || 0; votes.set(v, e); }
+        if (v) { const key = kind === 'name' ? norm(v) : v; const e = votes.get(key) || { n: 0, conf: 0, raw, val: v }; e.n++; e.conf += r.conf || 0; votes.set(key, e); }
         if (kind !== 'name' && sc === 92 && votes.size === 1 && [...votes.values()][0].n === 2) break;
+        if (kind === 'name' && [...votes.values()].some(e => e.n >= 3)) break; // 3 leituras iguais: decidido
       }
       let best = null;
       for (const [v, e] of votes) if (!best || e.n > best.e.n || (e.n === best.e.n && e.conf > best.e.conf)) best = { v, e };
-      if (kind === 'name') { // nomes: maior confiança
+      if (kind === 'name') { // nomes: a leitura que mais se repete (empate: maior confiança)
         best = null;
-        for (const [v, e] of votes) { const c = e.conf / e.n + (e.n > 1 ? 15 : 0); if (!best || c > best.c) best = { v, e, c }; }
-        return best ? { raw: best.e.raw, val: best.v, sure: best.e.n >= 2 || best.c > 85 } : { raw: firstRaw, val: null, sure: false };
+        for (const [, e] of votes) if (!best || e.n > best.n || (e.n === best.n && e.conf > best.conf)) best = e;
+        return best ? { raw: best.raw, val: best.val, sure: best.n >= 2 } : { raw: firstRaw, val: null, sure: false };
       }
       return best ? { raw: best.e.raw, val: best.v, sure: best.e.n >= 2 } : { raw: firstRaw, val: null, sure: false };
     };
+
+    // ---- rótulos do cabeçalho: Colaborador / Horário / Almoço / Grupo ----
+    const LABEL = t => {
+      const n = norm(t).replace(/[^A-Z]/g, '');
+      if (n.length < 4) return null;
+      if (/COLAB|NOME|FUNCION|ATENDENTE|OPERADOR/.test(n)) return 'name';
+      if (/ALMO|INTERV|PAUSA|REFEI|LANCHE/.test(n)) return 'lunch';
+      if (/HORAR|TURNO|JORNADA|EXPED|ENTRADA/.test(n)) return 'hours';
+      if (/GRUP|EQUIP|TURMA|SETOR/.test(n)) return 'group';
+      return null;
+    };
+    const roles = {};
+    {
+      const lastCand = Math.min(bestRun.e, bestRun.s + 2);
+      for (let i = 0; i < Math.min(4, rows.length) && Object.keys(roles).length < 4; i++) {
+        let found = 0;
+        for (let ci = 0; ci <= lastCand; ci++) {
+          if (inks[i][ci].count < 6 || Object.values(roles).includes(ci)) continue;
+          const t = (hint(i, ci) && LABEL(hint(i, ci))) ? hint(i, ci) : await read(i, ci, 'name', 70);
+          const r = LABEL(t);
+          if (r && roles[r] == null) { roles[r] = ci; found++; }
+        }
+        if (found >= 2) break;
+      }
+      if (Object.keys(roles).length >= 2) {
+        const maxRole = Math.max(...Object.values(roles));
+        if (maxRole >= dayCols[0]) dayCols = dayCols.filter(j => j > maxRole);
+        if (roles.name != null) nameCol = roles.name;
+        timeCol = roles.hours != null ? roles.hours : null;
+      }
+    }
+    const lunchCol = roles.lunch != null ? roles.lunch : null;
+    const groupCol = roles.group != null ? roles.group : null;
 
     // OCR das colunas de nome/horário em todas as linhas
     const nameTxt = [], timeTxt = [], timeVal = [], nameSure = [], timeSure = [];
@@ -452,12 +496,12 @@
     }
     // Caso sem coluna de horário: a coluna antes dos dias é a de nomes
     let hasTime = timeCol != null && timeVal.filter(Boolean).length >= 1;
-    if (!hasTime && timeCol != null) {
+    if (!hasTime && timeCol != null && roles.name == null) {
       nameCol = timeCol;
       for (let i = 0; i < rows.length; i++) nameTxt[i] = timeTxt[i];
     }
 
-    const isHeaderWord = t => /COLAB|HOR[AÁ]RIO|NOME|FUNCION/i.test(norm(t));
+    const isHeaderWord = t => /COLAB|HORARIO|NOME|FUNCION|ALMOCO|GRUPO/i.test(norm(t));
     // linhas do corpo
     const body = [];
     for (let i = 0; i < rows.length; i++) {
@@ -485,11 +529,11 @@
       if (cw > bestWdCount) { bestWdCount = cw; bestWdRow = i; wds = tw; }
       tick();
       // nome da equipe: texto nas colunas à esquerda do cabeçalho
-      for (let ci = 0; ci < bestRun.s; ci++) {
+      for (let ci = 0; ci < dayCols[0]; ci++) {
         if (inks[i][ci].count < 6 || cols[ci].x1 - cols[ci].x0 < avgDayW) continue;
         const t = (ci === nameCol ? nameTxt[i] : ci === timeCol ? timeTxt[i] : await read(i, ci, 'name'));
         const c = t.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (c.length >= 3 && !isHeaderWord(c) && !teamName) teamName = c.toUpperCase();
+        if (c.length >= 3 && !isHeaderWord(c) && !LABEL(c) && !teamName) teamName = c.toUpperCase();
       }
     }
     // garante leitura dos dias da semana mesmo se não houve número
@@ -497,6 +541,49 @@
 
     const start = inferStart(nums, wds, opts.today);
     const dates = dayCols.map((_, k) => iso(addDays(start, k)));
+
+    // grupos (A, B, C…): células com o mesmo desenho votam juntas — letras isoladas enganam o OCR
+    let groupMap = null;
+    const glyphSig = i => {
+      const ink = inks[i][groupCol]; if (!ink.bbox) return null;
+      const { rect, bbox } = ink, N = 12, sig = new Uint8Array(N * N);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const px_ = rect.x0 + bbox.x0 + Math.floor((x + 0.5) * bbox.w / N), py_ = rect.y0 + bbox.y0 + Math.floor((y + 0.5) * bbox.h / N);
+        sig[y * N + x] = isInk(img, px_, py_) ? 1 : 0;
+      }
+      return { sig, ar: bbox.w / bbox.h };
+    };
+    async function groupOf(i) {
+      if (!groupMap) {
+        groupMap = new Map();
+        const clusters = [];
+        for (const r of body) {
+          const g = glyphSig(r); if (!g) continue;
+          let best = null, bd = 1e9;
+          for (const c of clusters) { let d = 0; for (let q = 0; q < g.sig.length; q++) d += g.sig[q] !== c.sig[q]; d += Math.abs(g.ar - c.ar) * 40; if (d < bd) { bd = d; best = c; } }
+          if (best && bd <= 22) best.rows.push(r); else clusters.push({ sig: g.sig, ar: g.ar, rows: [r] });
+        }
+        for (const c of clusters) {
+          const votes = {};
+          for (const r of c.rows.slice(0, 8)) for (const sc of [50, 70, 92]) {
+            const t = ocrText(await ocr(cellImage(img, rows[r], cols[groupCol], sc), 'group')).text || '';
+            const clean = t.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+            if (clean.length === 1) votes[clean] = (votes[clean] || 0) + 2;
+            else for (const ch of new Set(clean)) votes[ch] = (votes[ch] || 0) + 1;
+          }
+          const win = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+          c.win = win ? win[0] : '';
+        }
+        // se os outros grupos são letras, um dígito parecido vira letra (8→B, 0→D…)
+        const lettersUsed = clusters.some(c => /[A-Z]/.test(c.win));
+        const DIG = { '8': 'B', '0': 'D', '1': 'I', '5': 'S', '2': 'Z', '6': 'G', '4': 'A' };
+        for (const c of clusters) {
+          if (lettersUsed && /[0-9]/.test(c.win) && DIG[c.win]) c.win = DIG[c.win];
+          for (const r of c.rows) groupMap.set(r, c.win);
+        }
+      }
+      return groupMap.get(i) || '';
+    }
 
     // valores
     const members = [];
@@ -508,11 +595,10 @@
         const ink = inks[i][j];
         let s = shapeValue(ink), code = s.code;
         if (!s.sure) {
-          const hh = hint(i, j);
-          const t = (hh && matchValue(hh)) ? hh : await read(i, j, 'value');
-          const m = matchValue(t);
-          if (m) code = m; else if (s.code === '?') code = norm(t).replace(/[^A-Z]/g, '') || '?';
-          if (!m) uncertain.push(`${i}:${k}`);
+          const r = await readVote(i, j, 'value', matchValue);
+          const m = r.val;
+          if (m) code = m; else if (s.code === '?') code = norm(r.raw).replace(/[^A-Z]/g, '') || '?';
+          if (!m || !r.sure) uncertain.push(`${i}:${k}`);
         }
         if (!code || code === '?') uncertain.push(`${i}:${k}`);
         days[dates[k]] = code;
@@ -520,11 +606,14 @@
       const hours = hasTime ? (timeVal[i] || timeTxt[i]) : '';
       if (hasTime && !timeSure[i]) uncertain.push(`${i}:hours`);
       if (!nameSure[i]) uncertain.push(`${i}:name`);
-      members.push({ name: cleanName(nameTxt[i]), hours, days, rowIndex: i });
+      let lunch = '', group = '';
+      if (lunchCol != null) { const r = await readVote(i, lunchCol, 'time', parseHours); lunch = r.val || r.raw || ''; }
+      if (groupCol != null) group = (await groupOf(i)) || '';
+      members.push({ name: cleanName(nameTxt[i]), hours, lunch, group, days, rowIndex: i });
       tick();
     }
     progress(1);
-    return { teamName, dates, members, uncertain, debug: { rows: rows.length, cols: cols.length, dayCols, nameCol, timeCol, nums, wds } };
+    return { teamName, dates, members, uncertain, debug: { rows: rows.length, cols: cols.length, dayCols, nameCol, timeCol, lunchCol, groupCol, nums, wds } };
   }
 
   const api = { readSchedule, detectGrid, normalize, estimateSkew, transformImage, cellInk, cellImage, shapeValue, matchValue, parseHours, parseDayNum, parseWeekday, cleanName, inferStart, iso, addDays, norm, VALUE_CODES, WEEKDAYS };

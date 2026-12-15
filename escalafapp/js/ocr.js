@@ -40,12 +40,14 @@
   // dois leitores: inglês para nomes (mais preciso nesses prints), português para horários/dias/status
   const workers = {}, kinds = {};
   const PARAMS = {
-    name: { tessedit_char_whitelist: '' },
-    time: { tessedit_char_whitelist: '0123456789hHAaSs ' },
-    header: { tessedit_char_whitelist: '0123456789SEGTRQUAIXBDOM' },
-    value: { tessedit_char_whitelist: 'TFOÉERIASDY' }
+    name: { tessedit_char_whitelist: '', tessedit_pageseg_mode: '7' },
+    namePor: { tessedit_char_whitelist: '', tessedit_pageseg_mode: '7' },
+    time: { tessedit_char_whitelist: '0123456789hHAaSs ', tessedit_pageseg_mode: '7' },
+    header: { tessedit_char_whitelist: '0123456789SEGTRQUAIXBDOM', tessedit_pageseg_mode: '7' },
+    value: { tessedit_char_whitelist: 'TFOÉERIASDYNL', tessedit_pageseg_mode: '7' },
+    group: { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', tessedit_pageseg_mode: '10' }
   };
-  const LANG_OF = { name: 'eng', time: 'por', header: 'por', value: 'por' };
+  const LANG_OF = { name: 'eng', group: 'eng', namePor: 'por', time: 'por', header: 'por', value: 'por' };
   async function getWorker(lang, onStatus) {
     if (workers[lang]) return workers[lang];
     onStatus && onStatus('Preparando leitor…');

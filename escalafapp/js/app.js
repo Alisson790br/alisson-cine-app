@@ -58,7 +58,7 @@
 
   // backup em arquivo
   function exportBackup() {
-    const copy = JSON.parse(JSON.stringify(db)); if (copy.sync) { delete copy.sync.token; }
+    const copy = JSON.parse(JSON.stringify(db)); if (copy.sync) { delete copy.sync.token; delete copy.sync.privateKey; }
     const raw = JSON.stringify(copy, null, 1);
     const name = `escalafapp-backup-${todayISO()}.json`;
     const file = new File([raw], name, { type: 'application/json' });
@@ -71,7 +71,7 @@
       const f = inp.files[0]; if (!f) return;
       const d = parseDb(await f.text());
       if (!d) { toast('Arquivo de backup inválido'); return; }
-      const keep = db.sync; db = d; db.sync = Object.assign({}, d.sync || {}, keep ? { token: keep.token } : {}); save(); applyTheme(); go('me'); toast('Backup restaurado'); schedulePublish();
+      const keep = db.sync; db = d; db.sync = Object.assign({}, d.sync || {}, keep ? { token: keep.token } : {}); if (keep && keep.privateKey && !db.sync.privateKey) db.sync.privateKey = keep.privateKey; save(); applyTheme(); go('me'); toast('Backup restaurado'); schedulePublish();
     };
     inp.click();
   }
@@ -81,8 +81,16 @@
   // ================= SINCRONIZAÇÃO (iPhone publica → Android recebe) =================
   // A escala vai criptografada (AES-GCM, chave derivada do código da equipe) para um arquivo no GitHub.
   const CFG = window.ESCALA_CONFIG || {};
+  // Android: a chave vem no APK enviado por você e fica guardada; atualizações públicas não trazem a chave
+  try {
+    if (window.AndroidOCR && window.AndroidOCR.saveKey) {
+      if (CFG.privateKey) window.AndroidOCR.saveKey(JSON.stringify(CFG.privateKey));
+      else { const k = window.AndroidOCR.loadKey(); if (k) CFG.privateKey = JSON.parse(k); }
+    }
+  } catch (e) {}
   const syncCfg = () => (db.sync = db.sync || {});
-  const canRead = () => !!CFG.privateKey;
+  const privKey = () => CFG.privateKey || (db.sync && db.sync.privateKey) || null;
+  const canRead = () => !!privKey();
   const isAdmin = () => !!(syncCfg().token && CFG.publicKey);
   const apiUrl = () => `https://api.github.com/repos/${CFG.repo || 'Alisson790br/alisson-cine-app'}/contents/${CFG.path || 'escalafapp/data/escala.enc.json'}`;
   const rawUrl = () => `https://raw.githubusercontent.com/${CFG.repo || 'Alisson790br/alisson-cine-app'}/main/${CFG.path || 'escalafapp/data/escala.enc.json'}`;
@@ -102,13 +110,13 @@
     const env = JSON.parse(text);
     if (!env || env.v !== 2 || !env.data) throw new Error('formato');
     try {
-      const priv = await crypto.subtle.importKey('jwk', Object.assign({ alg: 'RSA-OAEP-256', ext: true }, CFG.privateKey), RSA, false, ['decrypt']);
+      const priv = await crypto.subtle.importKey('jwk', Object.assign({ alg: 'RSA-OAEP-256', ext: true }, privKey()), RSA, false, ['decrypt']);
       const raw = await crypto.subtle.decrypt(RSA, priv, b64d(env.k));
       const aes = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
       return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv) }, aes, b64d(env.data))));
     } catch (e) { throw new Error('chave'); }
   }
-  const cleanTeams = teams => teams.map(t => ({ id: t.id, name: t.name, members: t.members.map(m => ({ id: m.id, name: m.name, hours: m.hours || '', days: m.days })) }));
+  const cleanTeams = teams => teams.map(t => ({ id: t.id, name: t.name, members: t.members.map(m => ({ id: m.id, name: m.name, hours: m.hours || '', lunch: m.lunch || '', group: m.group || '', days: m.days })) }));
 
   async function fetchRemoteText() {
     // API do GitHub (sempre atualizada); se falhar (limite/rede), usa o arquivo bruto
@@ -138,7 +146,7 @@
         const hadMe = db.me && db.me.name;
         db.teams = remote.teams;
         sc.lastApplied = remote.publishedAt;
-        if (db.me) { db.me.memberId = null; findMeRelink(); }
+        if (db.me) findMeRelink();
         save();
         if (!imp) render();
         toast(hadMe ? 'Escala atualizada' : 'Escala recebida — escolha o seu nome');
@@ -151,7 +159,9 @@
     } finally { pulling = false; if (tab === 'settings' && !imp) render(); }
   }
   function findMeRelink() {
-    for (const t of db.teams) for (const m of t.members) if (closeName(m.name, db.me.name)) { db.me.memberId = m.id; db.me.teamId = t.id; db.me.name = m.name; return; }
+    const all = []; for (const t of db.teams) for (const m of t.members) all.push({ t, m });
+    const hit = all.find(x => x.m.id === db.me.memberId) || all.find(x => nkey(x.m.name) === nkey(db.me.name)) || all.find(x => closeName(x.m.name, db.me.name));
+    if (hit) { db.me.memberId = hit.m.id; db.me.teamId = hit.t.id; db.me.name = hit.m.name; }
   }
 
   let pubTimer = null, publishing = false;
@@ -256,12 +266,15 @@
     'FO': { label: 'Folga', short: 'FO', cls: 'FO' },
     'FÉRIAS': { label: 'Férias', short: 'FÉR', cls: 'FERIAS' },
     'DAYOFF': { label: 'Day off', short: 'DAY', cls: 'DAYOFF' },
+    'FONATAL': { label: 'Folga de Natal', short: 'NAT', cls: 'HOL' },
+    'FOLNATAL': { label: 'Folga de Natal', short: 'NAT', cls: 'HOL' },
+    'FOANO': { label: 'Folga de Ano Novo', short: 'ANO', cls: 'HOL' },
     'ATESTADO': { label: 'Atestado', short: 'AT', cls: 'X' },
     '': { label: 'Sem escala', short: '–', cls: 'NONE' }
   };
   const info = c => CODES[c] || { label: c || 'Sem escala', short: (c || '–').slice(0, 3), cls: c ? 'X' : 'NONE' };
   const chip = c => { const i = info(c); return `<span class="chip c-${i.cls}">${esc(i.short)}</span>`; };
-  const isOff = c => c === 'FO' || c === 'DAYOFF';
+  const isOff = c => c === 'FO' || c === 'DAYOFF' || c === 'FONATAL' || c === 'FOLNATAL' || c === 'FOANO';
 
   function lev(a, b) {
     const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
@@ -273,13 +286,28 @@
     }
     return prev[n];
   }
+  // mesma pessoa com pequenas diferenças de leitura (ex.: "Eliszbete" = "Elisabete").
+  // Regras rígidas para não confundir pessoas diferentes ("Walisson" ≠ "Alisson", "Leticia R" ≠ "Leticia G").
   function closeName(a, b) {
+    const base = t => String(t || '').split(/\s+-\s+/)[0];
+    if (base(a) !== a || base(b) !== b) return closeName(base(a), base(b));
     const x = nkey(a), y = nkey(b);
     if (!x || !y) return false;
     if (x === y) return true;
+    if (x[0] !== y[0]) return false;
+    const ta = x.split(' '), tb = y.split(' ');
+    if (ta.length > 1 && tb.length > 1) {
+      const la = ta[ta.length - 1], lb = tb[tb.length - 1];
+      // inicial do sobrenome: "Leticia R" = "Leticia Ruas", mas ≠ "Leticia G"
+      if (la.length === 1 || lb.length === 1) {
+        const [ini, full] = la.length === 1 ? [la, lb] : [lb, la];
+        return full[0] === ini && closeName(ta.slice(0, -1).join(' '), tb.slice(0, -1).join(' '));
+      }
+    }
     const d = lev(x, y);
     return d <= Math.max(1, Math.floor(Math.max(x.length, y.length) * 0.25));
   }
+
 
   // ---------------- tema ----------------
   function applyTheme() {
@@ -294,11 +322,14 @@
     if (!db.me) return null;
     for (const t of db.teams) for (const m of t.members) if (m.id === db.me.memberId) return { team: t, m };
     // fallback por nome (após reimportações)
+    for (const t of db.teams) for (const m of t.members) if (nkey(m.name) === nkey(db.me.name)) { db.me.memberId = m.id; save(); return { team: t, m }; }
     for (const t of db.teams) for (const m of t.members) if (closeName(m.name, db.me.name)) { db.me.memberId = m.id; save(); return { team: t, m }; }
     return null;
   }
   function allMembers() { const out = []; for (const t of db.teams) for (const m of t.members) out.push({ team: t, m }); return out; }
   function teamDates(t) { const s = new Set(); for (const m of t.members) Object.keys(m.days).forEach(d => s.add(d)); return [...s].sort(); }
+
+  const extraInfo = m => [m.group ? 'Grupo ' + m.group : '', m.hours || '', m.lunch ? 'almoço ' + m.lunch : ''].filter(Boolean).join(' · ');
 
   // ---------------- toast / sheet ----------------
   let toastT;
@@ -408,10 +439,10 @@
     if (!ui.calMonth) ui.calMonth = today.slice(0, 7);
     return `
       <div class="hero st-${i.cls === 'X' ? 'NONE' : i.cls}">
-        <div class="who">${avatar(m.name, 'avatar')}<div><div style="font-size:15px">Olá, ${esc(first)}</div><div style="font-size:12px;opacity:.8">${esc(team.name)}</div></div></div>
+        <div class="who">${avatar(m.name, 'avatar')}<div><div style="font-size:15px">Olá, ${esc(first)}</div><div style="font-size:12px;opacity:.8">${esc(team.name)}${m.group ? ' · Grupo ' + esc(m.group) : ''}</div></div></div>
         <div class="date">Hoje · ${fmtLong(today)}</div>
         <div class="status">${st === 'T' ? 'Dia de trabalho' : esc(i.label)}</div>
-        ${m.hours && st === 'T' ? `<div class="hours">${ICONS.clock}${esc(m.hours)}</div>` : ''}
+        ${m.hours && st === 'T' ? `<div class="hours">${ICONS.clock}${esc(m.hours)}</div>` : ''}${m.lunch && st === 'T' ? ` <div class="hours">${ICONS.coffee}Almoço ${esc(m.lunch)}</div>` : ''}
       </div>
       ${nextCard}
       <div class="mini-stats">
@@ -455,7 +486,7 @@
     const other = ppl.filter(p => p.c !== 'T' && !isOff(p.c) && p.c !== 'FÉRIAS');
     const rel = diffDays(todayISO(), d);
     const relTxt = rel === 0 ? 'Hoje' : rel === 1 ? 'Amanhã' : rel === -1 ? 'Ontem' : (rel > 0 ? `Daqui a ${rel} dias` : `Há ${-rel} dias`);
-    const item = p => `<button class="person ${p.m.id === meId ? 'me' : ''}" data-act="person" data-id="${p.m.id}">${avatar(p.m.name)}<div class="nm"><b>${esc(p.m.name)}${p.m.id === meId ? '<span class="badge-me">VOCÊ</span>' : ''}</b><span>${ui.todayTeam === 'all' ? esc(p.t.name) + ' · ' : ''}${esc(p.m.hours || '')}</span></div>${chip(p.c)}</button>`;
+    const item = p => `<button class="person ${p.m.id === meId ? 'me' : ''}" data-act="person" data-id="${p.m.id}">${avatar(p.m.name)}<div class="nm"><b>${esc(p.m.name)}${p.m.id === meId ? '<span class="badge-me">VOCÊ</span>' : ''}</b><span>${ui.todayTeam === 'all' ? esc(p.t.name) + ' · ' : ''}${esc(extraInfo(p.m))}</span></div>${chip(p.c)}</button>`;
     const sec = (title, arr) => arr.length ? `<div class="section-title">${title}<span class="count">${arr.length}</span></div><div class="list">${arr.map(item).join('')}</div>` : '';
     return `
       <div class="top"><div><h1>Quem trabalha</h1><div class="sub">Veja a equipe em qualquer dia</div></div></div>
@@ -506,7 +537,7 @@
       const cells = wk.map(d => { const c = m.days[d]; const i = info(c == null ? '' : c); return `<button class="wc c-${c == null ? 'NONE' : i.cls} ${d === today ? 'now' : ''}" data-act="cell" data-m="${m.id}" data-d="${d}">${c == null ? '·' : esc(i.short === '–' ? '·' : i.short)}</button>`; }).join('');
       const off = wk.filter(d => isOff(m.days[d])).length;
       return `<div class="wrow ${m.id === meId ? 'me' : ''}">
-        <button class="wname" data-act="person" data-id="${m.id}">${avatar(m.name)}<div class="nm"><b>${esc(m.name)}${m.id === meId ? '<span class="badge-me">VOCÊ</span>' : ''}</b><span>${esc(m.hours || 'sem horário')}${off ? ` · ${off} folga${off > 1 ? 's' : ''}` : ''}</span></div>${chip(m.days[today] == null ? '' : m.days[today])}</button>
+        <button class="wname" data-act="person" data-id="${m.id}">${avatar(m.name)}<div class="nm"><b>${esc(m.name)}${m.id === meId ? '<span class="badge-me">VOCÊ</span>' : ''}</b><span>${esc(extraInfo(m) || 'sem horário')}${off ? ` · ${off} folga${off > 1 ? 's' : ''}` : ''}</span></div>${chip(m.days[today] == null ? '' : m.days[today])}</button>
         <div class="wcells">${cells}</div></div>`;
     }).join('');
     return head + `
@@ -515,7 +546,7 @@
       <div class="wlist">${rows}</div>${legendHtml()}`;
   }
   function legendHtml() {
-    return `<div class="legend" style="margin:14px 4px 0"><span><i style="background:var(--t)"></i>T Trabalho</span><span><i style="background:var(--fo)"></i>FO Folga</span><span><i style="background:var(--fe)"></i>FÉR Férias</span><span><i style="background:var(--do)"></i>DAY Day off</span></div>`;
+    return `<div class="legend" style="margin:14px 4px 0"><span><i style="background:var(--t)"></i>T Trabalho</span><span><i style="background:var(--fo)"></i>FO Folga</span><span><i style="background:var(--fe)"></i>FÉR Férias</span><span><i style="background:var(--do)"></i>DAY Day off</span><span><i style="background:#e11d48"></i>NAT/ANO Folga Natal/Ano Novo</span></div>`;
   }
 
   function gridTable(t, o) {
@@ -525,8 +556,8 @@
     const rows = t.members.map((m, ri) => {
       const flagName = o.review && m._flagName;
       const nm = o.review
-        ? `<input class="nm-input" data-act="rname" data-r="${ri}" value="${esc(m.name)}"><input class="hr-input" data-act="rhours" data-r="${ri}" value="${esc(m.hours || '')}" placeholder="horário">`
-        : `<b>${esc(m.name)}</b><span>${esc(m.hours || '')}</span>`;
+        ? `<input class="nm-input" data-act="rname" data-r="${ri}" value="${esc(m.name)}"><input class="hr-input" data-act="rhours" data-r="${ri}" value="${esc(m.hours || '')}" placeholder="horário">${m.lunch || m.group ? `<span style="display:block;font-size:10px;color:var(--muted)">${esc([m.group ? 'Grupo ' + m.group : '', m.lunch ? 'almoço ' + m.lunch : ''].filter(Boolean).join(' · '))}</span>` : ''}`
+        : `<b>${esc(m.name)}</b><span>${esc([m.group ? 'G' + m.group : '', m.hours || ''].filter(Boolean).join(' · '))}</span>`;
       const cells = dates.map((d, ci) => `<td class="v ${d === o.today ? 'today-col' : ''}${dcls(d)} ${o.review && m._flags && m._flags[d] ? 'flag' : ''}" data-act="${o.review ? 'rcell' : 'cell'}" data-m="${m.id}" data-r="${ri}" data-d="${d}">${chip(m.days[d] == null ? '' : m.days[d])}</td>`).join('');
       return `<tr class="${m.id === o.meId ? 'me' : ''} ${flagName ? 'flag-name' : ''}"><td class="nmcol" ${o.review ? '' : `data-act="person" data-id="${m.id}"`}>${o.review ? `<div class="nmwrap"><div>${nm}</div><button class="del-row" data-act="rdel" data-r="${ri}">${ICONS.close}</button></div>` : nm}</td>${cells}</tr>`;
     }).join('');
@@ -552,7 +583,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.1 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.3 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -565,6 +596,8 @@
     }
     if (canRead()) html += `<button class="item" data-act="pull"><div class="ic">${refresh}</div><div class="tx"><b>Atualizar escala</b><span>Recebe a escala publicada · verificado: ${when(sc.lastCheck)}</span></div>${ICONS.right}</button>`;
     if (CFG.publicKey && !canRead() || isAdmin()) html += `<button class="item" data-act="synccfg"><div class="ic">${ICONS.edit}</div><div class="tx"><b>${isAdmin() ? 'Publicação conectada' : 'Conectar publicação'}</b><span>${isAdmin() ? 'Suas escalas vão sozinhas para a equipe' : 'Uma vez só: depois tudo é automático'}</span></div>${ICONS.right}</button>`;
+    if (window.AndroidOCR && window.AndroidOCR.checkUpdate) html += `<button class="item" data-act="appupd"><div class="ic">${up}</div><div class="tx"><b>Atualizar o app</b><span>Versão ${esc(window.AndroidOCR.appVersion())} · atualiza sozinho quando sai versão nova</span></div>${ICONS.right}</button>`;
+    if (window.AndroidOCR && !canRead()) html += `<div class="item"><div class="ic" style="background:#fee2e2;color:#ef4444">${ICONS.alert}</div><div class="tx"><b>Sem a chave da escala</b><span>Instale o APK enviado pelo Alisson para receber a escala</span></div></div>`;
     return html;
   }
 
@@ -601,9 +634,10 @@
       case 'theme': db.theme = el.dataset.v; save(); applyTheme(); render(); break;
       case 'backup': exportBackup(); break;
       case 'restore': importBackup(); break;
-      case 'wipe': confirmSheet('Apagar tudo?', 'Equipes e nome fixado serão removidos só deste celular (a escala publicada não é apagada).', 'Apagar', () => { const sy = db.sync; db = Object.assign(EMPTY(), { theme: db.theme, sync: sy ? { token: sy.token, lastApplied: Date.now() } : undefined }); save(); go('me'); }); break;
+      case 'wipe': confirmSheet('Apagar tudo?', 'Equipes e nome fixado serão removidos só deste celular (a escala publicada não é apagada).', 'Apagar', () => { const sy = db.sync; db = Object.assign(EMPTY(), { theme: db.theme, sync: sy ? { token: sy.token, privateKey: sy.privateKey, lastApplied: Date.now() } : undefined }); save(); go('me'); }); break;
       case 'pub': publishRemote(true); break;
       case 'pull': pullRemote(true); break;
+      case 'appupd': try { window.AndroidOCR.checkUpdate(true); toast('Procurando atualização…'); } catch (e) {} break;
       case 'synccfg': syncSheet(); break;
       case 'tmode': ui.teamMode = el.dataset.v; render(); break;
       case 'wk': ui.weekStart = addISO(ui.weekStart, 7 * Number(el.dataset.d)); render(); break;
@@ -640,7 +674,7 @@
     const st = m.days[today];
     openSheet(`
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">${avatar(m.name, 'avatar', 'width:52px;height:52px;border-radius:17px;font-size:18px')}
-        <div style="flex:1"><h3>${esc(m.name)}</h3><div class="muted" style="margin:0">${esc(team.name)}${m.hours ? ' · ' + esc(m.hours) : ''}</div></div></div>
+        <div style="flex:1"><h3>${esc(m.name)}</h3><div class="muted" style="margin:0">${esc(team.name)}${extraInfo(m) ? ' · ' + esc(extraInfo(m)) : ''}</div></div></div>
       <div class="notice ${st === 'T' ? 'ok' : ''}" style="align-items:center">${st === 'T' ? ICONS.check : ICONS.coffee}<div><b>Hoje:</b> ${esc(info(st).label)}</div></div>
       <div class="card" style="box-shadow:none">${calendar(m, today.slice(0, 7), today, false)}</div>
       <div class="row-actions" style="margin-top:14px">
@@ -656,8 +690,10 @@
     openSheet(`<h3>Editar colaborador</h3><div class="muted">${esc(team.name)}</div>
       <label class="field"><span>Nome</span><input id="ep-n" value="${esc(m.name)}"></label>
       <label class="field"><span>Horário</span><input id="ep-h" value="${esc(m.hours || '')}" placeholder="07:00 – 15:20"></label>
+      <label class="field"><span>Almoço</span><input id="ep-l" value="${esc(m.lunch || '')}" placeholder="11:00 – 12:12"></label>
+      <label class="field"><span>Grupo</span><input id="ep-g" value="${esc(m.group || '')}" placeholder="A"></label>
       <div class="row-actions"><button class="btn ghost" id="ep-del">${ICONS.trash} Remover</button><button class="btn" id="ep-ok">Salvar</button></div>`, r => {
-      $('#ep-ok', r).onclick = () => { m.name = $('#ep-n', r).value.trim() || m.name; m.hours = $('#ep-h', r).value.trim(); if (db.me && db.me.memberId === m.id) db.me.name = m.name; save(); closeSheet(); render(); toast('Salvo'); schedulePublish(); };
+      $('#ep-ok', r).onclick = () => { m.name = $('#ep-n', r).value.trim() || m.name; m.hours = $('#ep-h', r).value.trim(); m.lunch = $('#ep-l', r).value.trim(); m.group = $('#ep-g', r).value.trim().toUpperCase(); if (db.me && db.me.memberId === m.id) db.me.name = m.name; save(); closeSheet(); render(); toast('Salvo'); schedulePublish(); };
       $('#ep-del', r).onclick = () => confirmSheet('Remover ' + m.name + '?', 'A pessoa sai desta equipe.', 'Remover', () => { team.members = team.members.filter(x => x !== m); save(); render(); schedulePublish(); });
     });
   }
@@ -741,7 +777,7 @@
       const fl = {}; let fName = flagged.has(`${m.rowIndex}:name`);
       res.dates.forEach((d, k) => { if (flagged.has(`${m.rowIndex}:${k}`) || m.days[d] === '?') fl[d] = true; if (m.days[d] === '?') m.days[d] = ''; });
       if (flagged.has(`${m.rowIndex}:hours`) && !/^\d\d:\d\d – \d\d:\d\d$/.test(m.hours || '')) fName = true;
-      return { id: uid(), name: m.name, hours: m.hours || '', days: m.days, _flags: fl, _flagName: fName };
+      return { id: uid(), name: m.name, hours: m.hours || '', lunch: m.lunch || '', group: m.group || '', days: m.days, _flags: fl, _flagName: fName };
     });
     // equipe correspondente
     let target = null;
@@ -754,10 +790,18 @@
       }
     }
     // corrige nomes pelo cadastro existente
-    const pool = target ? target.members.concat(allMembers().map(x => x.m)) : allMembers().map(x => x.m);
+    const pool = [...new Set(target ? target.members.concat(allMembers().map(x => x.m)) : allMembers().map(x => x.m))];
+    // nomes repetidos na mesma foto (ex.: duas "vaga"): diferencia pelo grupo, como já está cadastrado
+    const seen = {};
+    members.forEach(m => { const k = nkey(m.name); seen[k] = (seen[k] || 0) + 1; });
+    const count = {};
+    members.forEach(m => { const k = nkey(m.name); if (seen[k] > 1) { count[k] = (count[k] || 0) + 1; m.name = `${m.name} (${m.group ? 'grupo ' + m.group : count[k]})`; } });
     let fixed = 0;
+    const claimed = new Set();
+    for (const m of members) { const ex = pool.find(x => nkey(x.name) === nkey(m.name) || nkey(String(x.name).split(/\s+-\s+/)[0]) === nkey(m.name)); if (ex) claimed.add(ex); }
     for (const m of members) {
-      const known = pool.find(x => nkey(x.name) === nkey(m.name)) || pool.find(x => closeName(x.name, m.name));
+      let known = pool.find(x => nkey(x.name) === nkey(m.name) || nkey(String(x.name).split(/\s+-\s+/)[0]) === nkey(m.name));
+      if (!known) { const cands = pool.filter(x => !claimed.has(x) && closeName(x.name, m.name)); if (cands.length === 1) { known = cands[0]; claimed.add(known); } }
       if (known) { if (known.name !== m.name) fixed++; m.name = known.name; m._flagName = false; if (!m.hours && known.hours) m.hours = known.hours; }
     }
     const name = res.teamName || (target ? target.name : `Equipe ${db.teams.length + idx + 1}`);
@@ -814,6 +858,12 @@
   }
 
   function saveImport() {
+    const batchTeams = new Set();
+    for (const r of imp.results) {
+      const nm = (r.teamName || '').trim() || 'Equipe';
+      const t = db.teams.find(t => nkey(t.name) === nkey(nm)) || (r.targetId && db.teams.find(t => t.id === r.targetId));
+      if (t) batchTeams.add(t);
+    }
     for (const r of imp.results) {
       const name = (r.teamName || '').trim() || 'Equipe';
       let team = db.teams.find(t => nkey(t.name) === nkey(name)) || (r.targetId && db.teams.find(t => t.id === r.targetId));
@@ -821,9 +871,15 @@
       team.name = name;
       for (const m of r.members) {
         if (!m.name.trim()) continue;
-        let ex = team.members.find(x => nkey(x.name) === nkey(m.name)) || team.members.find(x => closeName(x.name, m.name));
+        let ex = team.members.find(x => nkey(x.name) === nkey(m.name));
+        if (!ex && nkey(m.name).split(' ').length >= 2) { // nome completo que já existe em outra equipe (ex.: RETENCAO): atualiza lá, sem duplicar
+          for (const ot of db.teams) { if (ot === team || batchTeams.has(ot)) continue; const o = ot.members.find(x => nkey(x.name) === nkey(m.name)); if (o) { ex = o; break; } }
+        }
+        if (!ex) { const c = team.members.filter(x => !r.members.some(o => o !== m && nkey(o.name) === nkey(x.name)) && closeName(x.name, m.name)); if (c.length === 1) ex = c[0]; }
         if (!ex) { ex = { id: m.id, name: m.name.trim(), hours: m.hours, days: {} }; team.members.push(ex); }
-        ex.name = m.name.trim(); if (m.hours) ex.hours = m.hours;
+        // mantém o nome já cadastrado quando a leitura é só parecida (ex.: "Eliszbete" → fica "Elisabete")
+        if (nkey(ex.name) === nkey(m.name) || !closeName(ex.name, m.name)) ex.name = m.name.trim();
+        if (m.hours) ex.hours = m.hours; if (m.lunch) ex.lunch = m.lunch; if (m.group) ex.group = m.group;
         Object.assign(ex.days, m.days);
       }
       team.updatedAt = Date.now();
@@ -859,6 +915,23 @@
       <div class="steps" style="margin-top:6px"><div><i>1</i>Toque em Compartilhar (quadrado com seta ↑) na barra do Safari</div><div><i>2</i>Escolha “Adicionar à Tela de Início”</div><div><i>3</i>Abra o app “EscalaFapp” pelo ícone</div></div>
       <div class="row-actions" style="margin-top:14px"><button class="btn block" id="ios-ok">Entendi</button></div>`, r => { $('#ios-ok', r).onclick = closeSheet; });
   }, 1200);
+
+  // ---------------- atualização do app Android ----------------
+  const isAndroidApp = () => !!(window.AndroidOCR && window.AndroidOCR.checkUpdate);
+  window.onUpdate = o => {
+    if (imp) return;
+    openSheet(`<h3>Nova versão ${esc(o.versionName || '')}</h3><div class="muted">${esc(o.notes || 'Melhorias no EscalaFapp.')}</div>
+      <div class="bar" style="height:9px;display:none" id="up-bar"><i></i></div><div class="muted" id="up-st" style="margin-top:8px"></div>
+      <div class="row-actions"><button class="btn ghost" id="up-later">Depois</button><button class="btn" id="up-go">Atualizar agora</button></div>`, r => {
+      $('#up-later', r).onclick = closeSheet;
+      $('#up-go', r).onclick = () => { $('#up-go', r).disabled = true; $('#up-bar', r).style.display = 'block'; $('#up-st', r).textContent = 'Baixando…'; window.AndroidOCR.installUpdate(o.url); };
+    });
+  };
+  window.onUpdateProgress = pct => { const b = $('#up-bar i'); if (b) b.style.width = pct + '%'; const t = $('#up-st'); if (t) t.textContent = pct < 100 ? `Baixando… ${pct}%` : 'Abrindo instalador…'; };
+  window.onUpdatePermission = () => { const t = $('#up-st'); if (t) t.textContent = 'Ative “Permitir desta fonte” e volte para o app — a instalação continua sozinha.'; };
+  window.onUpdateError = msg => { toast(msg); const g = $('#up-go'); if (g) g.disabled = false; };
+  window.onNoUpdate = () => toast('Você já está na versão mais recente');
+  if (isAndroidApp()) setTimeout(() => { try { window.AndroidOCR.checkUpdate(false); } catch (e) {} }, 2500);
 
   window.App = { onBack, receiveShared, _db: () => db, _set: d => { db = d; save(); render(); } };
   applyTheme();
