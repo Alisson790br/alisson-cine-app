@@ -26,6 +26,9 @@ input,textarea,select{font:inherit;color:var(--ink)}
 .top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 12px}
 .top h1{font-size:24px;margin:0;font-weight:800;letter-spacing:-.4px}
 .top h1 span{background:linear-gradient(90deg,var(--pri),var(--pri2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#btnAtualizar{color:var(--pri);font-size:21px;font-weight:700;position:relative}
+#btnAtualizar.novo:after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--card)}
+.girando{display:inline-block;animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 .iconbtn{width:38px;height:38px;border-radius:12px;background:var(--card);box-shadow:var(--sh);display:inline-flex;align-items:center;justify-content:center;font-size:18px}
 .card{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:14px;margin-bottom:12px}
 .hero{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border-radius:24px;padding:16px 16px 14px;margin-bottom:12px;box-shadow:0 10px 30px #5b4cf040;position:relative;overflow:hidden}
@@ -205,7 +208,7 @@ input[type=month].in{min-height:50px;display:block;width:100%}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>Contas <span>Alisson</span></h1><button class="iconbtn" id="btnHoje" title="Ir para o mês atual">📅</button></div>
+  <div class="top"><h1>Contas <span>Alisson</span></h1><div style="display:flex;gap:8px"><button class="iconbtn" id="btnAtualizar" title="Atualizar o app" aria-label="Atualizar o app"><span id="atuIco">⟳</span></button><button class="iconbtn" id="btnHoje" title="Ir para o mês atual">📅</button></div></div>
   <div id="installBox"></div>
   <section id="v-mes"></section>
   <section id="v-contas" class="hide"></section>

@@ -17,6 +17,7 @@
   const vib = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
 
   // ---------------- dados ----------------
+  const VERSAO = '1.2';
   const KEY = 'contas-alisson-v1';
   const PADRAO = () => ({ v: 1, bills: [], mes: {}, cfg: { renda: 0, avisos: [1, 0], hora: 9 }, agenda: {} });
   function carregar() {
@@ -657,7 +658,7 @@
       '<div class="set"><div>Seus dados ficam só neste aparelho<small>Nada vai para servidor. Se apagar o app da tela de início ou limpar os dados do navegador, perde tudo: faça backup de vez em quando.</small></div></div>' +
       '<button class="set" id="aInst"><div>Como instalar<small>iPhone (Safari) e Android (Chrome)</small></div><span class="go">›</span></button>' +
       '<button class="set" id="aZerar" style="color:var(--bad)"><div>Apagar todos os dados</div></button>' +
-      '<div class="set"><div><small>Contas Alisson · versão 1.1</small></div></div></div>';
+      '<button class="set" id="aAtu"><div>Atualizar o app<small>Versão instalada: ' + VERSAO + '. Busca a versão mais nova agora (suas contas não são apagadas)</small></div><span class="go">⟳</span></button></div>';
     const el = $('#v-ajustes'); el.innerHTML = html;
     el.querySelector('#aAll').onclick = () => exportarICS(ativas);
     const ash = el.querySelector('#aShare'); if (ash) ash.onclick = async () => {
@@ -678,6 +679,7 @@
     const gr = campoValor(el.querySelector('#aRenda'), st.cfg.renda);
     el.querySelector('#aRenda').addEventListener('change', () => { st.cfg.renda = gr(); salvar(); toast('Renda salva'); });
     el.querySelector('#aRenda').addEventListener('blur', () => { st.cfg.renda = gr(); salvar(); });
+    el.querySelector('#aAtu').onclick = () => atualizarApp(true);
     el.querySelector('#aExp').onclick = exportarBackup;
     el.querySelector('#aImp').onclick = () => { $('#backupIn').value = ''; $('#backupIn').click(); };
     el.querySelector('#aInst').onclick = () => aviso('Como instalar', 'iPhone: abra o link no Safari → toque em Compartilhar (quadrado com seta) → "Adicionar à Tela de Início". Android: abra no Chrome → menu ⋮ → "Instalar app" ou "Adicionar à tela inicial".');
@@ -750,6 +752,42 @@
   }
   mostrarInstalar();
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+  // ---------------- atualização ----------------
+  // compara "1.10" > "1.9" corretamente
+  const maisNova = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  async function versaoRemota() {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    return (await r.json()).versao;
+  }
+  let atualizando = false;
+  async function atualizarApp(manual) {
+    if (atualizando) return; atualizando = true;
+    const ico = $('#atuIco'); ico.classList.add('girando');
+    try {
+      let remota;
+      try { remota = await versaoRemota(); }
+      catch (e) { if (manual) aviso('Sem conexão', 'Não consegui verificar a atualização. Confira a internet e tente de novo. Suas contas continuam salvas.'); return; }
+      if (!maisNova(remota, VERSAO)) { if (manual) toast('Você já está na versão mais nova (' + VERSAO + ')'); return; }
+      toast('Atualizando para a versão ' + remota + '…');
+      // apaga só os arquivos do app guardados para uso offline; contas e anexos ficam no aparelho
+      try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+      try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('contas-alisson')).map(k => caches.delete(k))); } catch (e) {}
+      salvar();
+      setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(remota) + '-' + Date.now()), 700);
+    } finally { atualizando = false; ico.classList.remove('girando'); }
+  }
+  $('#btnAtualizar').onclick = () => atualizarApp(true);
+  // ao abrir (e ao voltar para o app), verifica em silêncio e marca o botão com uma bolinha se houver versão nova
+  async function checarSilencioso() {
+    try { const rv = await versaoRemota(); $('#btnAtualizar').classList.toggle('novo', maisNova(rv, VERSAO)); if (maisNova(rv, VERSAO)) toast('Nova versão ' + rv + ' disponível: toque em ⟳'); } catch (e) {}
+  }
+  setTimeout(checarSilencioso, 2500);
+  let ultimaChecagem = Date.now();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimaChecagem > 30 * 60e3) { ultimaChecagem = Date.now(); checarSilencioso(); } });
+  // limpa o "?v=" da barra depois de atualizar
+  if (location.search.includes('v=')) history.replaceState(null, '', location.pathname);
 
   render();
 })();
