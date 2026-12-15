@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "2.4",
+  "versionCode": 8,
+  "versionName": "2.5",
   "url": "https://raw.githubusercontent.com/Alisson790br/alisson-cine-app/main/escalafapp/android/EscalaFapp.apk",
-  "notes": "Novo: em Hoje → Pausas, veja quem está em pausa de almoço agora, quando volta e quem sai em seguida."
+  "notes": "Importante: corrige a escala de 16/dez a 15/jan e protege contra escalas antigas. Inclui a tela de pausas de almoço."
 }
