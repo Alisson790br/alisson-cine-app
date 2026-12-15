@@ -256,7 +256,7 @@
   const fmtLong = s => { const d = parseISO(s); return `${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`; };
   const fmtShort = s => { const d = parseISO(s); return `${WD[d.getDay()]}, ${d.getDate()} ${MES[d.getMonth()].slice(0, 3)}`; };
   const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
-  const initials = n => (n || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const initials = n => (String(n || '?').split(/\s+-\s+/)[0].replace(/[^A-Za-zÀ-ÿ ]/g, ' ').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
   const PALETTE = [['#ede9fe', '#6d28d9'], ['#dbeafe', '#1d4ed8'], ['#dcfce7', '#15803d'], ['#fef3c7', '#b45309'], ['#fce7f3', '#be185d'], ['#cffafe', '#0e7490'], ['#ffe4e6', '#be123c'], ['#e0e7ff', '#4338ca']];
   const avColor = n => { let h = 0; for (const c of (n || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
   const avatar = (n, cls = 'av', extra = '') => { const [bg, fg] = avColor(n); return `<div class="${cls}" style="background:${bg};color:${fg};${extra}">${esc(initials(n))}</div>`; };
@@ -442,7 +442,7 @@
         <div class="who">${avatar(m.name, 'avatar')}<div><div style="font-size:15px">Olá, ${esc(first)}</div><div style="font-size:12px;opacity:.8">${esc(team.name)}${m.group ? ' · Grupo ' + esc(m.group) : ''}</div></div></div>
         <div class="date">Hoje · ${fmtLong(today)}</div>
         <div class="status">${st === 'T' ? 'Dia de trabalho' : esc(i.label)}</div>
-        ${m.hours && st === 'T' ? `<div class="hours">${ICONS.clock}${esc(m.hours)}</div>` : ''}${m.lunch && st === 'T' ? ` <div class="hours">${ICONS.coffee}Almoço ${esc(m.lunch)}</div>` : ''}
+        ${m.hours && st === 'T' ? `<div class="hours">${ICONS.clock}${esc(m.hours)}</div>` : ''}${m.lunch && st === 'T' ? ` <div class="hours">${ICONS.coffee}${(() => { const r = parseRange(m.lunch), n = nowMin(); return r && n >= r.s && n < r.e ? 'Em pausa · volta ' + hhmm(r.e) : 'Almoço ' + esc(m.lunch); })()}</div>` : ''}
       </div>
       ${nextCard}
       <div class="mini-stats">
@@ -488,16 +488,77 @@
     const relTxt = rel === 0 ? 'Hoje' : rel === 1 ? 'Amanhã' : rel === -1 ? 'Ontem' : (rel > 0 ? `Daqui a ${rel} dias` : `Há ${-rel} dias`);
     const item = p => `<button class="person ${p.m.id === meId ? 'me' : ''}" data-act="person" data-id="${p.m.id}">${avatar(p.m.name)}<div class="nm"><b>${esc(p.m.name)}${p.m.id === meId ? '<span class="badge-me">VOCÊ</span>' : ''}</b><span>${ui.todayTeam === 'all' ? esc(p.t.name) + ' · ' : ''}${esc(extraInfo(p.m))}</span></div>${chip(p.c)}</button>`;
     const sec = (title, arr) => arr.length ? `<div class="section-title">${title}<span class="count">${arr.length}</span></div><div class="list">${arr.map(item).join('')}</div>` : '';
-    return `
-      <div class="top"><div><h1>Quem trabalha</h1><div class="sub">Veja a equipe em qualquer dia</div></div></div>
+    const mode = ui.todayMode || 'escala';
+    const head = `
+      <div class="top"><div><h1>${mode === 'pausas' ? 'Pausas de almoço' : 'Quem trabalha'}</h1><div class="sub">${mode === 'pausas' ? 'Quem está em pausa e quando cada um sai' : 'Veja a equipe em qualquer dia'}</div></div></div>
+      <div class="seg wide"><button class="${mode === 'escala' ? 'on' : ''}" data-act="tmode2" data-v="escala">Escala do dia</button><button class="${mode === 'pausas' ? 'on' : ''}" data-act="tmode2" data-v="pausas">Pausas${rel === 0 ? pauseBadge(work) : ''}</button></div>
       <div class="date-nav"><button data-act="tday" data-d="-1">${ICONS.left}</button><div class="mid"><b>${fmtLong(d)}</b><span>${relTxt}</span></div><button data-act="tday" data-d="1">${ICONS.right}</button></div>
-      <div class="chips"><button class="pill ${ui.todayTeam === 'all' ? 'on' : ''}" data-act="tteam" data-id="all">Todas</button>${db.teams.map(t => `<button class="pill ${ui.todayTeam === t.id ? 'on' : ''}" data-act="tteam" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>
+      <div class="chips"><button class="pill ${ui.todayTeam === 'all' ? 'on' : ''}" data-act="tteam" data-id="all">Todas</button>${db.teams.map(t => `<button class="pill ${ui.todayTeam === t.id ? 'on' : ''}" data-act="tteam" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
+    if (mode === 'pausas') return head + viewPauses(work, rel === 0, meId);
+    return head + `
       <div class="summary">
         <div style="background:var(--t-bg);color:var(--t)"><b>${work.length}</b><span>Trabalhando</span></div>
         <div style="background:var(--fo-bg);color:var(--fo)"><b>${off.length}</b><span>De folga</span></div>
         <div style="background:var(--fe-bg);color:var(--fe)"><b>${vac.length}</b><span>Férias</span></div>
       </div>
       ${sec('Trabalhando', work)}${sec('De folga', off)}${sec('Férias', vac)}${sec('Sem escala neste dia', other)}`;
+  }
+
+  // ---------------- pausas de almoço ----------------
+  // "11:00 – 12:12" -> {s: 660, e: 732}
+  function parseRange(t) {
+    const m = String(t || '').match(/(\d{1,2})\s*[:hH]\s*(\d{2})\D+(\d{1,2})\s*[:hH]\s*(\d{2})/);
+    if (!m) return null;
+    const s = +m[1] * 60 + +m[2], e = +m[3] * 60 + +m[4];
+    return e > s ? { s, e } : null;
+  }
+  const hhmm = v => `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
+  function nowMin() {
+    const q = new URLSearchParams(location.search).get('now');
+    if (q && /^\d{1,2}:\d{2}$/.test(q)) { const [h, m] = q.split(':').map(Number); return h * 60 + m; }
+    const d = new Date(); return d.getHours() * 60 + d.getMinutes();
+  }
+  const inPause = (p, n) => { const r = parseRange(p.m.lunch); return r && n >= r.s && n < r.e; };
+  function pauseBadge(work) { const n = nowMin(); const c = work.filter(p => inPause(p, n)).length; return c ? ` <span class="pz-badge">${c}</span>` : ''; }
+  const dur = v => v >= 60 ? `${Math.floor(v / 60)}h${v % 60 ? String(v % 60).padStart(2, '0') : ''}` : `${v} min`;
+
+  function viewPauses(work, isToday, meId) {
+    const n = nowMin();
+    const withL = work.map(p => Object.assign({ r: parseRange(p.m.lunch) }, p)).filter(p => p.r);
+    const noL = work.filter(p => !parseRange(p.m.lunch));
+    const person = (p, right, extra) => `<button class="person ${p.m.id === meId ? 'me' : ''}" data-act="person" data-id="${p.m.id}">${avatar(p.m.name)}<div class="nm"><b>${esc(p.m.name)}${p.m.id === meId ? '<span class="badge-me">VOCÊ</span>' : ''}</b><span>${esc([p.m.group ? 'Grupo ' + p.m.group : '', hhmm(p.r.s) + ' – ' + hhmm(p.r.e)].filter(Boolean).join(' · '))}</span>${extra || ''}</div>${right}</button>`;
+    let html = '';
+    if (isToday) {
+      const now = withL.filter(p => n >= p.r.s && n < p.r.e).sort((a, b) => a.r.e - b.r.e);
+      const next = withL.filter(p => n < p.r.s).sort((a, b) => a.r.s - b.r.s);
+      const back = withL.filter(p => n >= p.r.e).sort((a, b) => b.r.e - a.r.e);
+      const nextStart = next.length ? next[0].r.s : null;
+      const nextGroup = next.filter(p => p.r.s === nextStart);
+      html += `<div class="pz-hero ${now.length ? 'on' : ''}">
+        <div class="pz-clock">${ICONS.clock}<span>Agora · ${hhmm(n)}</span></div>
+        <div class="pz-big"><b>${now.length}</b><span>${now.length === 1 ? 'pessoa em pausa' : 'pessoas em pausa'}</span></div>
+        <div class="pz-sub">${now.length ? `Próxima volta: ${hhmm(now[0].r.e)} (${esc(now[0].m.name.split(' ')[0])})` : 'Ninguém em pausa neste momento'}${nextStart != null ? ` · Próxima saída: ${hhmm(nextStart)} (${nextGroup.length} ${nextGroup.length === 1 ? 'pessoa' : 'pessoas'})` : ''}</div>
+        <div class="pz-stats"><div><b>${work.length - now.length}</b><span>Atendendo</span></div><div><b>${next.length}</b><span>Ainda vão sair</span></div><div><b>${back.length}</b><span>Já voltaram</span></div></div>
+      </div>`;
+      if (now.length) html += `<div class="section-title">Em pausa agora<span class="count">${now.length}</span></div><div class="list">${now.map(p => {
+        const left = p.r.e - n, pct = Math.round((n - p.r.s) * 100 / (p.r.e - p.r.s));
+        return person(p, `<span class="pz-left">volta em<br><b>${dur(left)}</b></span>`, `<div class="pz-bar"><i style="width:${pct}%"></i></div>`);
+      }).join('')}</div>`;
+      if (next.length) html += `<div class="section-title">Próximas saídas<span class="count">${next.length}</span></div><div class="list">${next.map(p => person(p, `<span class="pz-left">sai em<br><b>${dur(p.r.s - n)}</b></span>`)).join('')}</div>`;
+      if (back.length) html += `<details class="pz-more"><summary class="section-title">Já voltaram<span class="count">${back.length}</span></summary><div class="list">${back.map(p => person(p, chip('T'))).join('')}</div></details>`;
+    }
+    // horários agrupados (início e fim de cada turma de almoço)
+    const slots = {};
+    withL.forEach(p => { const k = hhmm(p.r.s) + ' – ' + hhmm(p.r.e); (slots[k] = slots[k] || { r: p.r, ppl: [] }).ppl.push(p); });
+    const keys = Object.keys(slots).sort((a, b) => slots[a].r.s - slots[b].r.s);
+    html += `<div class="section-title">Horários de almoço${isToday ? '' : ' neste dia'}<span class="count">${withL.length}</span></div>`;
+    html += keys.length ? `<div class="list">${keys.map(k => {
+      const sl = slots[k], active = isToday && n >= sl.r.s && n < sl.r.e, done = isToday && n >= sl.r.e;
+      return `<div class="pz-slot ${active ? 'on' : ''} ${done ? 'done' : ''}"><div class="pz-slot-h"><b>${k}</b><span>${sl.ppl.length} ${sl.ppl.length === 1 ? 'pessoa' : 'pessoas'} · ${dur(sl.r.e - sl.r.s)}${active ? ' · <em>em pausa agora</em>' : done ? ' · encerrada' : ''}</span></div>
+        <div class="pz-names">${sl.ppl.map(p => `<button class="pz-name ${p.m.id === meId ? 'me' : ''}" data-act="person" data-id="${p.m.id}">${esc(p.m.name)}</button>`).join('')}</div></div>`;
+    }).join('')}</div>` : `<div class="card" style="box-shadow:none;color:var(--muted)">Ninguém trabalhando com horário de almoço cadastrado neste dia.</div>`;
+    if (noL.length) html += `<div class="footer-note" style="margin-top:12px">${noL.length} ${noL.length === 1 ? 'pessoa trabalhando sem' : 'pessoas trabalhando sem'} horário de almoço cadastrado: ${esc(noL.map(p => p.m.name.split(' ')[0]).join(', '))}. Dá para incluir em Equipes → nome → Editar.</div>`;
+    return html;
   }
 
   function mondayOf(iso) { const d = parseISO(iso); return addISO(iso, -((d.getDay() + 6) % 7)); }
@@ -583,7 +644,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.3 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.4 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -626,6 +687,7 @@
       case 'cal': { const [y, m] = ui.calMonth.split('-').map(Number); const d = new Date(y, m - 1 + Number(el.dataset.d), 1); ui.calMonth = E.iso(d).slice(0, 7); render(); break; }
       case 'tday': ui.todayDate = addISO(ui.todayDate || todayISO(), Number(el.dataset.d)); render(); break;
       case 'tteam': ui.todayTeam = id; render(); break;
+      case 'tmode2': ui.todayMode = el.dataset.v; render(); break;
       case 'tsel': ui.teamSel = id; render(); break;
       case 'person': personSheet(id); break;
       case 'cell': cellSheet(el.dataset.m, el.dataset.d); break;
@@ -932,6 +994,11 @@
   window.onUpdateError = msg => { toast(msg); const g = $('#up-go'); if (g) g.disabled = false; };
   window.onNoUpdate = () => toast('Você já está na versão mais recente');
   if (isAndroidApp()) setTimeout(() => { try { window.AndroidOCR.checkUpdate(false); } catch (e) {} }, 2500);
+
+  setInterval(() => {
+    const busy = imp || $('#sheet').classList.contains('show') || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
+    if (!busy && document.visibilityState === 'visible' && tab === 'today' && ui.todayMode === 'pausas') { const v = $('#view'), y = v.scrollTop; render(); v.scrollTop = y; }
+  }, 30000);
 
   window.App = { onBack, receiveShared, _db: () => db, _set: d => { db = d; save(); render(); } };
   applyTheme();
