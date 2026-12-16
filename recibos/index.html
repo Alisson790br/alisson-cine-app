@@ -186,6 +186,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .btres .big{font-size:30px;font-weight:800;color:var(--azul2);letter-spacing:-.02em;line-height:1.1}
 .btres .ln{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--azul2) 14%,transparent)}
 .btres .ln:last-child{border-bottom:0}.btres .ln b{white-space:nowrap}
+.rec{--a:#0b7fc1;--a2:#075a8a;--ac:#e8f4fb;background:#fff;color:#0f1b2a;border-radius:20px;overflow:hidden;font-family:Inter,-apple-system,Arial,sans-serif;padding-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.rec .rh{display:flex;align-items:center;gap:12px;padding:16px;background:linear-gradient(135deg,var(--a2),var(--a));color:#fff}
+.rec .rlg{width:52px;height:52px;flex:0 0 52px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;padding:5px}
+.rec .rlg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.rec .rnm{font-weight:800;font-size:15px;line-height:1.2}.rec .rct{font-size:11.5px;opacity:.88;margin-top:2px}
+.rec .rtit{font-size:22px;font-weight:800;color:var(--a2);text-align:center;margin:18px 16px 2px;letter-spacing:-.02em;line-height:1.2}
+.rec .rsub{text-align:center;color:#5b6b79;font-size:13px;margin:0 16px 14px}
+.rec .rbig{margin:0 16px;background:var(--ac);border-radius:16px;padding:14px;text-align:center}
+.rec .rbig span{display:block;font-size:12px;font-weight:700;color:#4a5866;text-transform:uppercase;letter-spacing:.08em}
+.rec .rbig b{display:block;font-size:32px;font-weight:800;color:var(--a2);letter-spacing:-.02em;line-height:1.15;margin:3px 0}
+.rec .rbig em{font-style:normal;font-size:12.5px;color:#4a5866}
+.rec .rap{margin:12px 16px 0;border:1px solid #e6ebf1;border-radius:16px;padding:14px 18px;text-align:center}
+.rec .rapn{font-size:14px;margin-top:8px}
+.rec .rsec{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7a8796;margin:16px 16px 6px}
+.rec .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 16px}
+.rec .rgrid div{background:#f4f6f9;border-radius:12px;padding:8px 11px}
+.rec .rgrid span{display:block;font-size:11px;color:#7a8796}.rec .rgrid b{font-size:14px}
+.rec .rl{display:flex;justify-content:space-between;gap:10px;margin:0 16px;padding:7px 0;border-bottom:1px solid #edf1f5;font-size:13px}
+.rec .rl b{white-space:nowrap}
+.rec .rnota{margin:10px 16px 0;background:#fff4e5;color:#8a4b0f;border-radius:10px;padding:9px 12px;font-size:12.5px}
+.rec .rft{margin:12px 16px 0;font-size:11px;color:#7a8796;line-height:1.45}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2733;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -1729,7 +1750,7 @@ function abrirBTU(origem){ /* origem: "form" (preenche o documento aberto) ou "l
    <label>Sol no ambiente</label>
    <div class="seg" id="bS"><button data-s="0" class="${u.sol?"":"on"}">Sem sol da tarde</button><button data-s="1" class="${u.sol?"on":""}">Sol da tarde / dia todo</button></div>
    <div id="bRes"></div>
-   <div class="row" style="margin-top:12px"><button class="btn sec" id="bX">Fechar</button><button class="btn" id="bOk" disabled>${origem==="form"?"Colocar no documento":"Criar orçamento com isso"}</button></div>`);
+   <div class="row" style="margin-top:12px"><button class="btn sec" id="bX">Fechar</button><button class="btn" id="bOk" disabled>${origem==="form"?"Colocar no documento":"Ver resultado"}</button></div>`);
   let sol=!!u.sol,res=null;
   const ler=()=>({larg:parseValor($("#bL").value),comp:parseValor($("#bC").value),alt:parseValor($("#bA").value),
     pessoas:$("#bP").value.trim()===""?NaN:parseValor($("#bP").value),elet:$("#bE").value.trim()===""?NaN:parseValor($("#bE").value),sol});
@@ -1740,6 +1761,7 @@ function abrirBTU(origem){ /* origem: "form" (preenche o documento aberto) ou "l
     if(e.pessoas%1||e.elet%1){res=null;$("#bRes").innerHTML='<div class="alert err">Pessoas e eletrônicos precisam ser números inteiros.</div>';$("#bOk").disabled=true;return}
     const r=BTU.calc(e);res=r.ok?{...r,ent:e}:null;$("#bOk").disabled=!r.ok;
     if(!r.ok){$("#bRes").innerHTML=r.erros.map(x=>`<div class="alert err">${esc(x)}</div>`).join("");return}
+    if(origem!=="form"){$("#bRes").innerHTML='<div class="small" style="margin-top:12px">Tudo certo. Toque em <b>Ver resultado</b>.</div>';return}
     $("#bRes").innerHTML=`<div class="btres">
       <div class="small" style="font-weight:700">Aparelho indicado</div>
       <div class="big">${r.indicado?fmtBTU(r.indicado)+" BTUs":"Acima de 60.000 BTUs"}</div>
@@ -1759,14 +1781,70 @@ function abrirBTU(origem){ /* origem: "form" (preenche o documento aberto) ou "l
   $$("#bS button").forEach(b=>b.onclick=()=>{sol=b.dataset.s==="1";$$("#bS button").forEach(x=>x.classList.toggle("on",x===b));calc()});
   $("#bX").onclick=closeModal;
   $("#bOk").onclick=()=>{if(!res)return;
+    if(origem!=="form"){closeModal();mostrarRecomendacao(res);return}
+    usarBtuNoDoc(res,origem)};
+  calc();setTimeout(()=>{const el=$("#bL");if(el&&!el.value)el.focus()},200);
+}
+function usarBtuNoDoc(res,origem){
     const e=res.ent,camp=[["Ambiente",`${fmtN(e.larg)} × ${fmtN(e.comp)} m, pé-direito ${fmtN(e.alt)} m (${fmtN(res.area)} m²)`],
       ["Carga térmica",`${fmtBTU(res.carga)} BTU/h${e.sol?" (com sol da tarde)":""}`],["Aparelho indicado",res.indicado?`${fmtBTU(res.indicado)} BTUs`:`${res.multiplos}+ aparelhos (acima de 60.000 BTU/h)`]];
     closeModal();
     if(origem!=="form"){DOC="orc";novo(null,"orc")}
     camp.forEach(([n,v])=>{const i=F.campos.findIndex(c=>norm(c.n)===norm(n));if(i>=0)F.campos[i].v=v;else F.campos.push({n,v})});
     formSujo=true;drawCampos();toast("Cálculo de BTUs adicionado em Informações adicionais",3200);
-  };
-  calc();setTimeout(()=>{const el=$("#bL");if(el&&!el.value)el.focus()},200);
+}
+const AC_SVG='<svg viewBox="0 0 320 96" width="100%" aria-hidden="true"><defs><linearGradient id="rcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3eaf0"/></linearGradient></defs><rect x="6" y="6" width="308" height="80" rx="20" fill="url(#rcB)" stroke="#d5dee6"/><rect x="28" y="64" width="264" height="8" rx="4" fill="#1d2a36" opacity=".8"/><rect x="34" y="76" width="252" height="6" rx="3" fill="#c9d4de"/><rect x="226" y="30" width="44" height="20" rx="5" fill="#0b2233"/><text x="248" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#7fe0ff" font-family="Inter,Arial,sans-serif">18°</text><circle cx="280" cy="40" r="3.4" fill="#36e27c"/></svg>';
+function recHTML(r,c=DB.cfg){
+  const e=r.ent,[a,a2,ac]=corTons(c.cor);
+  const linha=(l,v)=>`<div class="rl"><span>${l}</span><b>${v}</b></div>`;
+  const notas=[r.passouPouco&&r.indicado?`A carga passou só ${fmtBTU(r.carga-r.anterior)} BTU/h do ${fmtBTU(r.anterior)}. Em ambiente sem sol forte e bem vedado o ${fmtBTU(r.anterior)} pode atender, mas no limite.`:"",
+    r.justo&&r.proximo?`Ficou no limite do ${fmtBTU(r.indicado)}. Se o ambiente for muito quente, considere ${fmtBTU(r.proximo)} BTUs.`:"",
+    r.multiplos?`Acima de 60.000 BTU/h: recomendado dividir em ${r.multiplos} ou mais aparelhos.`:""].filter(Boolean);
+  return `<div class="rec" style="--a:${a};--a2:${a2};--ac:${ac}">
+   <div class="rh">${c.logo?`<div class="rlg"><img src="${c.logo}" alt=""></div>`:""}<div style="min-width:0"><div class="rnm">${esc(c.nome)}</div><div class="rct">${esc([c.resp,c.tel].filter(Boolean).join(" · "))}</div></div></div>
+   <div class="rtit">Recomendação de ar‑condicionado</div>
+   <div class="rsub">Baseado nas características do seu ambiente</div>
+   <div class="rbig"><span>BTUs recomendados</span><b>${r.indicado?fmtBTU(r.indicado)+" BTUs":"Acima de 60.000"}</b><em>Carga térmica do ambiente: ${fmtBTU(r.carga)} BTU/h</em></div>
+   <div class="rap">${AC_SVG}<div class="rapn">${r.indicado?`Ar-condicionado split de <b>${fmtBTU(r.indicado)} BTUs</b>`:`<b>${r.multiplos} aparelhos</b> de ${fmtBTU(BTU.TAMANHOS.find(t=>t*r.multiplos>=r.carga))} BTUs`}</div></div>
+   <div class="rsec">Seu ambiente</div>
+   <div class="rgrid">
+     <div><span>Medidas</span><b>${fmtN(e.larg)} × ${fmtN(e.comp)} m</b></div><div><span>Área</span><b>${fmtN(r.area)} m²</b></div>
+     <div><span>Pé-direito</span><b>${fmtN(e.alt)} m</b></div><div><span>Sol da tarde</span><b>${e.sol?"Sim":"Não"}</b></div>
+     <div><span>Pessoas</span><b>${e.pessoas}</b></div><div><span>Eletrônicos</span><b>${e.elet}</b></div>
+   </div>
+   <div class="rsec">Como chegamos nesse valor</div>
+   ${linha(`Área ${fmtN(r.area)} m² × ${r.porM2}`,fmtBTU(r.base))}
+   ${r.addPes?linha(`${e.pessoas-1} pessoa(s) além da 1ª × 600`,"+ "+fmtBTU(r.addPes)):""}
+   ${r.addEle?linha(`${e.elet} eletrônico(s) × 600`,"+ "+fmtBTU(r.addEle)):""}
+   ${r.addAlt?linha(`Pé-direito acima de 3 m`,"+ "+fmtBTU(r.addAlt)):""}
+   ${linha("<b>Total</b>",fmtBTU(r.carga)+" BTU/h")}
+   ${notas.map(n=>`<div class="rnota">${esc(n)}</div>`).join("")}
+   <div class="rft">Cálculo de ${fmtCurta(hoje())} pela regra prática: 600 BTU/m² (800 com sol da tarde), +600 por pessoa além da primeira e por eletrônico. Ambientes comerciais pedem avaliação técnica no local.</div>
+  </div>`;
+}
+let recAtual=null;
+function mostrarRecomendacao(res){
+  recAtual=res;
+  openModal(`${recHTML(res)}
+   <button class="btn wa block" id="rcEnv" style="margin-top:12px">Enviar ao cliente</button>
+   <div class="row" style="margin-top:8px"><button class="btn sec" id="rcRef">Refazer cálculo</button><button class="btn sec" id="rcOrc">Usar em orçamento</button></div>
+   <button class="btn ghost block" id="rcX" style="margin-top:4px">Fechar</button>`);
+  $("#rcX").onclick=closeModal;
+  $("#rcRef").onclick=()=>{closeModal();abrirBTU("lista")};
+  $("#rcOrc").onclick=()=>{closeModal();usarBtuNoDoc(res,"lista")};
+  $("#rcEnv").onclick=()=>enviarRecomendacao(res);
+}
+async function enviarRecomendacao(res){
+  if(!window.html2canvas){toast("Sem internet para gerar a imagem agora — tente de novo conectado",3500);return}
+  const b=$("#rcEnv");b.disabled=true;b.textContent="Gerando imagem…";
+  try{const area=$("#renderArea");area.innerHTML=`<div style="width:440px;background:#fff;padding:18px">${recHTML(res)}</div>`;const el=area.firstElementChild;
+    await Promise.all([...el.querySelectorAll("img")].map(i=>i.complete?0:new Promise(ok=>{i.onload=i.onerror=ok})));
+    try{await Promise.race([document.fonts.ready,new Promise(ok=>setTimeout(ok,1500))])}catch(_){}
+    const cv=await html2canvas(el,{scale:2.5,backgroundColor:"#fff",logging:false,windowWidth:440});area.innerHTML="";
+    const blob=await new Promise(ok=>cv.toBlob(ok,"image/png"));
+    await compartilhar(blob,`Recomendacao_${res.indicado||"BTUs"}_BTUs.png`,"image/png");
+  }catch(e){toast("Não foi possível gerar a imagem")}
+  finally{if(b.isConnected){b.disabled=false;b.textContent="Enviar ao cliente"}}
 }
 $("#btnBtuForm").onclick=()=>abrirBTU("form");
 $("#btnBtuList").onclick=()=>abrirBTU("lista");
