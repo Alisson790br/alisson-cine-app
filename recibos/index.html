@@ -22,7 +22,63 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;-webkit-font-smoothing:antialiased}
 header.top{position:sticky;top:0;z-index:20;background:var(--azul);background:linear-gradient(135deg,var(--azul),color-mix(in srgb,var(--azul) 68%,#000));border-radius:0 0 22px 22px;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-header.top h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em}
+header.top{flex-direction:column;align-items:stretch;padding-bottom:16px;overflow:hidden}
+header.top:after{content:"";position:absolute;right:-70px;top:-90px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
+header.top .hrow{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+header.top h1{font-size:24px;margin:0;font-weight:800;letter-spacing:-.02em}
+header.top .saud{font-size:13px;opacity:.85;font-weight:500;margin-bottom:1px}
+.hero{display:grid;grid-template-columns:1.2fr 1fr .85fr;gap:8px;margin-top:14px;position:relative;z-index:1}
+.hero .hst{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 11px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);min-width:0}
+.hero .hst span{display:block;font-size:10.5px;opacity:.85;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .hst b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:25;width:60px;height:60px;border-radius:20px;border:0;
+  background:linear-gradient(135deg,var(--azul),color-mix(in srgb,var(--azul) 60%,#000));box-shadow:0 10px 24px color-mix(in srgb,var(--azul) 45%,transparent),0 2px 6px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.fab svg{width:28px;height:28px}.fab:active{transform:scale(.92)}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 14px}
+.qbt{background:var(--card);border:1px solid color-mix(in srgb,var(--bd) 60%,transparent);border-radius:18px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:inherit;color:var(--txt);box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05);transition:transform .15s}
+.qbt:active{transform:scale(.95)}
+.qbt i{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--azul) 14%,transparent);color:var(--azul)}
+.qbt i svg{width:22px;height:22px}
+.qbt span{font-size:11px;font-weight:700;line-height:1.2;text-align:center}
+.qbt:nth-child(2) i{background:color-mix(in srgb,#e0466b 15%,transparent);color:#e0466b}
+.qbt:nth-child(3) i{background:color-mix(in srgb,#16b3c9 16%,transparent);color:#16b3c9}
+.qbt:nth-child(4) i{background:color-mix(in srgb,#22a35a 15%,transparent);color:#22a35a}
+.seg2{position:relative;display:flex;background:var(--card);border:1px solid color-mix(in srgb,var(--bd) 60%,transparent);border-radius:16px;padding:4px;margin-bottom:10px}
+.seg2 button{flex:1;position:relative;z-index:1;border:0;background:none;color:var(--mut);padding:11px 4px;font-size:14px;font-weight:700;font-family:inherit;transition:color .25s}
+.seg2 button.on{color:#fff}
+.seg2 .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:linear-gradient(135deg,var(--azul),color-mix(in srgb,var(--azul) 70%,#000));transition:transform .3s cubic-bezier(.3,1.3,.5,1);box-shadow:0 4px 12px color-mix(in srgb,var(--azul) 35%,transparent)}
+.seg2[data-d=orc] .ind{transform:translateX(100%)}
+.tools2{display:flex;gap:8px;margin-bottom:10px}
+.srch{flex:1;position:relative}
+.srch svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mut);pointer-events:none}
+.srch input{padding-left:40px;background:var(--card);border-color:color-mix(in srgb,var(--bd) 60%,transparent)}
+.tools2 select{width:auto;flex:0 0 96px;background-color:var(--card);border-color:color-mix(in srgb,var(--bd) 60%,transparent);font-weight:600;font-size:14px}
+.chips2{display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -14px 12px;padding:2px 14px}
+.chips2::-webkit-scrollbar{display:none}
+.chips2 .chip{flex:none;display:inline-flex;align-items:center;gap:6px}
+.chips2 .chip em{font-style:normal;font-size:11px;font-weight:800;background:color-mix(in srgb,var(--mut) 18%,transparent);border-radius:999px;padding:1px 7px}
+.chips2 .chip.on em{background:rgba(255,255,255,.25)}
+.list2{display:flex;flex-direction:column;gap:9px;padding-bottom:74px}
+.rcard{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid color-mix(in srgb,var(--bd) 60%,transparent);border-radius:18px;padding:12px 14px;cursor:pointer;
+  box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05);animation:entra .38s cubic-bezier(.2,.9,.3,1) both;transition:transform .15s}
+.rcard:active{transform:scale(.98)}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.rcard .av{width:44px;height:44px;flex:0 0 44px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff}
+.rcard .in{flex:1;min-width:0}
+.rcard .in b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .in .mt{font-size:12px;color:var(--mut);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rcard .vl{text-align:right;white-space:nowrap}
+.rcard .vl b{display:block;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.rcard .vl small{display:block;font-size:11px;font-weight:700;color:var(--err);margin-top:2px}
+.rcard .vl .tag{margin-top:4px}
+.vazio{text-align:center;padding:26px 16px 10px;color:var(--mut);font-size:14px}
+.vazio svg{width:120px;height:120px;margin-bottom:6px}
+.vazio b{display:block;color:var(--txt);font-size:16px;margin-bottom:4px}
+nav.tabs button svg{transition:transform .2s}
+nav.tabs button.on svg{transform:translateY(-1px)}
+nav.tabs button.on:before{content:"";position:absolute;top:5px;width:52px;height:30px;border-radius:12px;background:color-mix(in srgb,var(--azul) 15%,transparent)}
+nav.tabs button{position:relative}
+nav.tabs button svg{position:relative}
 header.top .sub{font-size:12.5px;opacity:.95;display:inline-block;margin-top:2px;cursor:pointer;background:rgba(255,255,255,.16);padding:2px 9px;border-radius:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .plus{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-size:15px;font-weight:700;font-family:inherit}
 main{padding:14px 14px calc(92px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
@@ -280,22 +336,35 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
   <div class="tap" id="spTap"><div class="pw"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1011.2 0"/></svg></div><span>TOQUE PARA LIGAR</span></div>
 </div>
 <header class="top">
-  <div style="flex:1;min-width:0"><h1 id="hdTitle">Recibos</h1><div class="sub" id="hdSub"></div></div>
-  <button class="plus" id="hdPlus">+ Novo</button>
+  <div class="hrow">
+    <div style="flex:1;min-width:0"><div class="saud" id="hdSaud"></div><h1 id="hdTitle">Recibos</h1><div class="sub" id="hdSub"></div></div>
+    <button class="plus hidden" id="hdPlus">+ Novo</button>
+  </div>
+  <div class="hero" id="hero">
+    <div class="hst"><span>Faturado no mês</span><b id="hsFat">R$ 0,00</b></div>
+    <div class="hst"><span>A receber</span><b id="hsRec">R$ 0,00</b></div>
+    <div class="hst"><span>Aguardando</span><b id="hsOrc">0</b></div>
+  </div>
 </header>
+<button class="fab" id="fab" aria-label="Novo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <main>
 <!-- ===== RECIBOS ===== -->
 <section id="vList">
-  <div class="seg" id="docSeg" style="margin-bottom:10px"><button data-d="rec" class="on">Recibos</button><button data-d="orc">Orçamentos</button></div>
-  <div class="tools">
-    <input id="q" type="search" placeholder="Buscar cliente, nº, serviço">
-    <select id="ord" aria-label="Ordenar"><option value="num">Nº ↓</option><option value="data">Data ↓</option><option value="valor">Valor ↓</option><option value="cli">Cliente A-Z</option></select>
+  <div class="qa">
+    <button class="qbt" id="qaRec"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg></i><span>Novo recibo</span></button>
+    <button class="qbt" id="qaVoz"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4"/></svg></i><span>Orçamento por voz</span></button>
+    <button class="qbt" id="btnBtuList"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5"/></svg></i><span>Calcular BTUs</span></button>
+    <button class="qbt" id="qaCli"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></i><span>Novo cliente</span></button>
   </div>
-  <button class="btn sec block" id="btnBtuList" style="margin-bottom:10px">Calculadora de BTUs</button>
-  <div class="chips" id="fStat"></div>
-  <div class="card" style="padding:4px 12px"><div class="list" id="list"></div></div>
-  <div class="small" style="text-align:center" id="listInfo"></div>
+  <div class="seg2" id="docSeg"><i class="ind"></i><button data-d="rec" class="on">Recibos</button><button data-d="orc">Orçamentos</button></div>
+  <div class="tools2">
+    <div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar cliente ou nº"></div>
+    <select id="ord" aria-label="Ordenar"><option value="num">Nº ↓</option><option value="data">Data ↓</option><option value="valor">Valor ↓</option><option value="cli">A–Z</option></select>
+  </div>
+  <div class="chips2" id="fStat"></div>
+  <div class="list2" id="list"></div>
+  <div class="small" style="text-align:center;margin-top:6px" id="listInfo"></div>
 </section>
 
 <!-- ===== FORM RECIBO ===== -->
@@ -945,7 +1014,8 @@ function show(v){
   $$("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v||(v==="vForm"&&b.dataset.v==="vList")));
   const nm=F&&F.tipo==="orc"?"orçamento":"recibo";
   $("#hdTitle").textContent=v==="vForm"?(editing?"Editar ":"Novo ")+nm:v==="vList"?(DOC==="orc"?"Orçamentos":"Recibos"):TITULOS[v];
-  $("#hdPlus").classList.toggle("hidden",!["vList","vCli","vProd"].includes(v));
+  $("#fab").classList.toggle("hidden",!["vList","vCli","vProd"].includes(v));
+  $("#hero").classList.toggle("hidden",v!=="vList");$("#hdSaud").classList.toggle("hidden",v!=="vList");
   window.scrollTo(0,0);
 }
 async function sairDoForm(){if(view==="vForm"&&formSujo){return ask("Sair sem salvar?","Sair sem salvar",true)}return true}
@@ -955,16 +1025,35 @@ $$("nav.tabs button").forEach(b=>b.onclick=async()=>{
   if(v==="vList")renderList();if(v==="vCli")renderCli();if(v==="vProd")renderProd();if(v==="vRel")renderRel();if(v==="vCfg")fillCfg();
   show(v);
 });
+$("#fab").onclick=()=>$("#hdPlus").onclick();
+$("#qaRec").onclick=()=>{DOC="rec";novo(null,"rec")};
+$("#qaVoz").onclick=()=>{DOC="orc";renderList();abrirVoz()};
+$("#qaCli").onclick=()=>formCliente();
 $("#hdPlus").onclick=()=>{if(view==="vList"){if(DOC==="orc")abrirVoz();else novo()}else if(view==="vCli")formCliente();else if(view==="vProd")formProduto()};
 
 /* ===== lista de recibos ===== */
 let filtroSt="Todos";
+const corAv=s=>{let h=0;for(const ch of norm(s))h=(h*31+ch.charCodeAt(0))%360;return`linear-gradient(135deg,hsl(${h} 62% 52%),hsl(${(h+35)%360} 62% 40%))`};
+const iniciais=s=>{const p=String(s||"?").trim().split(/\s+/).filter(w=>!/^(da|de|do|dos|das|e)$/i.test(w));return((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase()};
+function contaAte(el,alvo,fmt){ /* números do resumo sobem suavemente */
+  const de=+el.dataset.v||0;el.dataset.v=alvo;if(de===alvo||matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=fmt(alvo);return}
+  const t0=performance.now(),d=650;const f=n=>{const k=Math.min(1,(n-t0)/d),e=1-Math.pow(1-k,3);el.textContent=fmt(de+(alvo-de)*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function resumoHero(){
+  const h=new Date().getHours(),nome=(DB.cfg.resp||"").split(" ")[0];
+  $("#hdSaud").textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+(nome?", "+nome:"");
+  const mes=hoje().slice(0,7),R=DB.recibos.filter(r=>!r.cancelado);
+  contaAte($("#hsFat"),R.filter(r=>(r.data||"").startsWith(mes)).reduce((s,r)=>s+total(r),0),brl);
+  contaAte($("#hsRec"),R.reduce((s,r)=>s+saldo(r),0),brl);
+  const ag=DB.orcs.filter(r=>status(r)==="Aguardando").length;contaAte($("#hsOrc"),ag,v=>String(Math.round(v)));
+}
+const VAZIO_SVG='<svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="52" fill="color-mix(in srgb,var(--azul) 10%,transparent)"/><rect x="38" y="28" width="44" height="58" rx="8" fill="var(--card)" stroke="var(--azul)" stroke-width="3"/><path d="M47 45h26M47 55h26M47 65h16" stroke="var(--azul)" stroke-width="3" stroke-linecap="round" opacity=".55"/><g stroke="#16b3c9" stroke-width="3" stroke-linecap="round"><path d="M86 70v24M75.6 76l20.8 12M75.6 88l20.8-12"/></g></svg>';
 function renderList(){
   const orc=DOC==="orc",C=col(DOC);
-  $$("#docSeg button").forEach(b=>b.classList.toggle("on",b.dataset.d===DOC));
+  $("#docSeg").dataset.d=DOC;$$("#docSeg button").forEach(b=>b.classList.toggle("on",b.dataset.d===DOC));
   const sts=orc?["Todos","Aguardando","Aprovado","Recusado","Vencido"]:["Todos","Pago","Pendente","Parcial","Vencido","Cancelado"];
   if(!sts.includes(filtroSt))filtroSt="Todos";
-  $("#fStat").innerHTML=sts.map(s=>`<button class="chip ${s===filtroSt?"on":""}" data-s="${s}">${s}</button>`).join("");
+  const qtd=s=>s==="Todos"?C.length:s==="Vencido"?C.filter(vencido).length:C.filter(r=>status(r)===s).length;
+  $("#fStat").innerHTML=sts.map(s=>{const n=qtd(s);return`<button class="chip ${s===filtroSt?"on":""}" data-s="${s}">${s}${n?`<em>${n}</em>`:""}</button>`}).join("");
   $$("#fStat .chip").forEach(c=>c.onclick=()=>{filtroSt=c.dataset.s;renderList()});
   const q=norm($("#q").value),o=$("#ord").value;
   let arr=C.filter(r=>{
@@ -974,14 +1063,18 @@ function renderList(){
   const cmp={num:(a,b)=>(parseInt(b.num)||0)-(parseInt(a.num)||0),data:(a,b)=>(b.data||"").localeCompare(a.data||"")||(b.criado||"").localeCompare(a.criado||""),valor:(a,b)=>total(b)-total(a),cli:(a,b)=>a.cliente.localeCompare(b.cliente,"pt-BR")}[o];
   arr.sort(cmp);
   const nome=orc?"orçamento":"recibo";
-  $("#list").innerHTML=arr.length?arr.map(r=>{const s=status(r),sl=saldo(r);return`<div class="r" data-id="${r.id}"><div class="num">Nº ${esc(r.num)}</div><div class="info"><b>${esc(r.cliente)}</b><span>${fmtCurta(r.data)} · <span class="tag ${s}">${s}</span>${vencido(r)?' <span class="tag Vencido">Vencido</span>':""}${orc&&r.reciboId?' <span class="tag Conv">Recibo gerado</span>':""}${r.fotos&&r.fotos.length?` <span class="tag" style="background:var(--claro);color:var(--azul2)">${r.fotos.length} foto${r.fotos.length>1?"s":""}</span>`:""}</span></div><div class="val">${brl(total(r))}${sl>0?`<small>falta ${brl(sl)}</small>`:""}</div></div>`}).join("")
-   :`<div class="empty">${C.length?`Nenhum ${nome} encontrado.`:orc?"Nenhum orçamento ainda.<br>Toque em <b>+ Novo</b> e fale o orçamento — o app anota tudo.":"Nenhum recibo ainda.<br>Toque em <b>+ Novo</b> para criar o primeiro."}</div>`;
-  $$("#list .r").forEach(el=>el.onclick=()=>preview(C.find(r=>r.id===el.dataset.id)));
+  $("#list").innerHTML=arr.length?arr.map((r,k)=>{const s=status(r),sl=saldo(r),nf=(r.fotos||[]).length;return`<div class="rcard" data-id="${r.id}" style="animation-delay:${Math.min(k,10)*35}ms">
+      <div class="av" style="background:${corAv(r.cliente)}">${esc(iniciais(r.cliente))}</div>
+      <div class="in"><b>${esc(r.cliente)}</b><div class="mt"><span>Nº ${esc(r.num)}</span><span>·</span><span>${fmtCurta(r.data)}</span>${nf?`<span>· ${nf} foto${nf>1?"s":""}</span>`:""}${orc&&r.reciboId?'<span class="tag Conv">Recibo gerado</span>':""}</div></div>
+      <div class="vl"><b>${brl(total(r))}</b>${sl>0?`<small>falta ${brl(sl)}</small>`:""}<span class="tag ${vencido(r)?"Vencido":s}">${vencido(r)?"Vencido":s}</span></div></div>`}).join("")
+   :`<div class="vazio">${VAZIO_SVG}${C.length?`<b>Nada encontrado</b>Nenhum ${nome} com esse filtro ou busca.`:orc?`<b>Nenhum orçamento ainda</b>Toque no <b style="display:inline;font-size:inherit">+</b> e fale o orçamento — o app anota tudo.`:`<b>Nenhum recibo ainda</b>Toque no <b style="display:inline;font-size:inherit">+</b> para criar o primeiro.`}</div>`;
+  $$("#list .rcard").forEach(el=>el.onclick=()=>preview(C.find(r=>r.id===el.dataset.id)));
   let info="";
-  if(C.length){if(orc){const ag=C.filter(r=>status(r)==="Aguardando");info=`${arr.length} de ${C.length} orçamento(s) · aguardando ${ag.length} (${brl(ag.reduce((a,r)=>a+total(r),0))})`}
-    else{const ativos=C.filter(r=>!r.cancelado);info=`${arr.length} de ${C.length} recibo(s) · a receber ${brl(ativos.reduce((a,r)=>a+saldo(r),0))}`}}
+  if(C.length){if(orc){const ag=C.filter(r=>status(r)==="Aguardando");info=`${arr.length} de ${C.length} orçamento(s) · aguardando ${brl(ag.reduce((a,r)=>a+total(r),0))}`}
+    else{info=`${arr.length} de ${C.length} recibo(s)`}}
   $("#listInfo").textContent=storageOK?info:"⚠️ O navegador está bloqueando o armazenamento (modo privado?). Nada será salvo.";
   $("#hdTitle").textContent=view==="vList"?(orc?"Orçamentos":"Recibos"):$("#hdTitle").textContent;
+  resumoHero();
 }
 $$("#docSeg button").forEach(b=>b.onclick=()=>{DOC=b.dataset.d;filtroSt="Todos";renderList()});
 $("#q").oninput=renderList;$("#ord").onchange=renderList;
