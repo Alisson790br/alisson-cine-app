@@ -145,6 +145,7 @@
       if ((remote.publishedAt || 0) > (sc.lastApplied || 0)) {
         const hadMe = db.me && db.me.name;
         db.teams = remote.teams;
+        if (remote.rules) db.rules = remote.rules;
         sc.lastApplied = remote.publishedAt;
         if (db.me) findMeRelink();
         save();
@@ -186,7 +187,7 @@
         if (canRead()) {
           const remote = await decryptPayload(atob(String(info.content || '').replace(/\s/g, '')) || await fetchRemoteText());
           if ((remote.publishedAt || 0) > (sc.lastApplied || 0) && remote.teams && remote.teams.length) {
-            db.teams = remote.teams; sc.lastApplied = remote.publishedAt; sc.lastSha = info.sha; if (db.me) findMeRelink(); save(); if (!imp) render();
+            db.teams = remote.teams; if (remote.rules) db.rules = remote.rules; sc.lastApplied = remote.publishedAt; sc.lastSha = info.sha; if (db.me) findMeRelink(); save(); if (!imp) render();
             toast('Havia uma escala mais nova publicada — ela foi carregada. Refaça sua alteração se precisar.');
             return false;
           }
@@ -196,7 +197,7 @@
         }
       } else if (g0.status !== 404) throw new Error('rede');
       const publishedAt = Date.now();
-      const body = await encryptPayload({ publishedAt, teams: cleanTeams(db.teams) });
+      const body = await encryptPayload({ publishedAt, teams: cleanTeams(db.teams), rules: db.rules || {} });
       for (let attempt = 0; attempt < 2; attempt++) {
         let sha;
         const g = await fetch(apiUrl() + '?ref=main&t=' + Date.now(), { headers, cache: 'no-store' });
@@ -347,6 +348,10 @@
   function allMembers() { const out = []; for (const t of db.teams) for (const m of t.members) out.push({ team: t, m }); return out; }
   function teamDates(t) { const s = new Set(); for (const m of t.members) Object.keys(m.days).forEach(d => s.add(d)); return [...s].sort(); }
 
+  // horário do dia: no fim de semana vale a regra da equipe (ex.: 08:00 – 17:36 para todos)
+  const isWeekend = d => { const w = parseISO(d).getDay(); return w === 0 || w === 6; };
+  const weekendHours = () => (db.rules && db.rules.weekendHours) || '';
+  const hoursOn = (m, d) => (isWeekend(d) && weekendHours()) ? weekendHours() : (m.hours || '');
   const extraInfo = m => [m.group ? 'Grupo ' + m.group : '', m.hours || '', m.lunch ? 'almoço ' + m.lunch : ''].filter(Boolean).join(' · ');
 
 
@@ -544,6 +549,23 @@
     const a = document.createElement('a'); a.href = url; a.download = `pausa-${i.type}.ics`; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
     toast('Toque em “Adicionar” para criar o alerta no Calendário');
   }
+  function weekendSheet() {
+    const reader = canRead() && !isAdmin(); // quem só recebe a escala não altera a regra (seria desfeita na próxima publicação)
+    const cur = parseRange(weekendHours());
+    openSheet(`<h3>Horário do fim de semana</h3><div class="muted">Vale para todos aos sábados e domingos em que a pessoa trabalha. O almoço continua o de cada um.</div>
+      ${reader ? `<div class="notice ok">${ICONS.info}<div>${weekendHours() ? 'Sábado e domingo: <b>' + esc(weekendHours()) + '</b>.' : 'Sem horário especial.'} Definido por quem publica a escala.</div></div>` : `
+      <label class="chk"><input type="checkbox" id="wk-on" ${cur ? 'checked' : ''}> Usar horário único no fim de semana</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span>Entrada</span><input id="wk-s" type="time" value="${cur ? hhmm(cur.s) : '08:00'}"></label><label class="field"><span>Saída</span><input id="wk-e" type="time" value="${cur ? hhmm(cur.e) : '17:36'}"></label></div>
+      <div class="row-actions"><button class="btn" id="wk-ok">Salvar${isAdmin() ? ' e publicar' : ''}</button></div>`}`, r => {
+      const ok = $('#wk-ok', r); if (!ok) return;
+      ok.onclick = () => {
+        const on = $('#wk-on', r).checked, st = $('#wk-s', r).value, en = $('#wk-e', r).value;
+        if (on && (!st || !en || en <= st)) { toast('Confira a entrada e a saída'); return; }
+        db.rules = Object.assign({}, db.rules, { weekendHours: on ? `${st} – ${en}` : '' });
+        save(); closeSheet(); render(); schedulePublish(300); toast(on ? `Fim de semana: ${st} – ${en} para todos` : 'Horário de fim de semana desligado');
+      };
+    });
+  }
   function historySheet() {
     const pz = P();
     const past = pz.items.filter(i => i.status === 'done' || i.status === 'missed' || i.status === 'running').sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
@@ -669,7 +691,7 @@
         <div class="who">${avatar(m.name, 'avatar')}<div><div style="font-size:15px">Olá, ${esc(first)}</div><div style="font-size:12px;opacity:.8">${esc(team.name)}${m.group ? ' · Grupo ' + esc(m.group) : ''}</div></div></div>
         <div class="date">Hoje · ${fmtLong(today)}</div>
         <div class="status">${st === 'T' ? 'Dia de trabalho' : esc(i.label)}</div>
-        ${m.hours && st === 'T' ? `<div class="hours">${ICONS.clock}${esc(m.hours)}</div>` : ''}${m.lunch && st === 'T' ? ` <div class="hours">${ICONS.coffee}${(() => { const r = parseRange(m.lunch), n = nowMin(); return r && n >= r.s && n < r.e ? 'Em pausa · volta ' + hhmm(r.e) : 'Almoço ' + esc(m.lunch); })()}</div>` : ''}
+        ${hoursOn(m, today) && st === 'T' ? `<div class="hours">${ICONS.clock}${esc(hoursOn(m, today))}${isWeekend(today) && weekendHours() ? ' · fim de semana' : ''}</div>` : ''}${m.lunch && st === 'T' ? ` <div class="hours">${ICONS.coffee}${(() => { const r = parseRange(m.lunch), n = nowMin(); return r && n >= r.s && n < r.e ? 'Em pausa · volta ' + hhmm(r.e) : 'Almoço ' + esc(m.lunch); })()}</div>` : ''}
       </div>
       ${nextCard}
       ${myPausesCard()}
@@ -708,7 +730,7 @@
     const teams = ui.todayTeam === 'all' ? db.teams : db.teams.filter(t => t.id === ui.todayTeam);
     const ppl = []; teams.forEach(t => t.members.forEach(m => ppl.push({ t, m, c: m.days[d] == null ? '' : m.days[d] })));
     const start = h => (h || '99').slice(0, 5);
-    const work = ppl.filter(p => p.c === 'T').sort((a, b) => start(a.m.hours).localeCompare(start(b.m.hours)) || a.m.name.localeCompare(b.m.name));
+    const work = ppl.filter(p => p.c === 'T').sort((a, b) => start(hoursOn(a.m, d)).localeCompare(start(hoursOn(b.m, d))) || a.m.name.localeCompare(b.m.name));
     const off = ppl.filter(p => isOff(p.c));
     const vac = ppl.filter(p => p.c === 'FÉRIAS');
     const other = ppl.filter(p => p.c !== 'T' && !isOff(p.c) && p.c !== 'FÉRIAS');
@@ -727,7 +749,7 @@
     const isToday = rel === 0, n = nowMin();
     const live = p => {
       if (!isToday) return null;
-      const h = parseRange(p.m.hours);
+      const h = parseRange(hoursOn(p.m, d));
       if (!h) return { k: 'unk', label: 'sem horário', ord: 4 };
       if (n < h.s) return { k: 'soon', label: `entra ${hhmm(h.s)}`, ord: 2 };
       if (n >= h.e) return { k: 'offline', label: `saiu ${hhmm(h.e)}`, ord: 3 };
@@ -751,7 +773,7 @@
     // agrupa por horário de trabalho
     const byShift = arr => {
       const g = {};
-      arr.forEach(p => { const h = parseRange(p.m.hours); const k = h ? `${hhmm(h.s)} – ${hhmm(h.e)}` : 'Sem horário'; (g[k] = g[k] || { s: h ? h.s : 9999, e: h ? h.e : 0, ppl: [] }).ppl.push(p); });
+      arr.forEach(p => { const h = parseRange(hoursOn(p.m, d)); const k = h ? `${hhmm(h.s)} – ${hhmm(h.e)}` : 'Sem horário'; (g[k] = g[k] || { s: h ? h.s : 9999, e: h ? h.e : 0, ppl: [] }).ppl.push(p); });
       return Object.entries(g).sort((x, y) => x[1].s - y[1].s);
     };
     const shiftBlocks = arr => byShift(arr).map(([k, g]) => {
@@ -907,12 +929,14 @@
         <button class="item" data-act="restore"><div class="ic">${ICONS.users}</div><div class="tx"><b>Restaurar backup</b><span>Recupera as equipes de um arquivo de backup</span></div>${ICONS.right}</button>
         <button class="item" data-act="wipe"><div class="ic" style="background:#fee2e2;color:#ef4444">${ICONS.trash}</div><div class="tx"><b>Apagar todos os dados</b><span>Remove equipes e nome fixado</span></div></button>
       </div>
+      <div class="section-title">Regras da escala</div>
+      <div class="card settings"><button class="item" data-act="wkrule"><div class="ic">${ICONS.clock}</div><div class="tx"><b>Horário do fim de semana</b><span>${weekendHours() ? 'Sábado e domingo: ' + esc(weekendHours()) + ' para todos' : 'Igual ao horário de cada pessoa'}</span></div>${ICONS.right}</button></div>
       <div class="section-title">Sincronização</div>
       <div class="card settings">${syncBlock()}</div>
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.6 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.7 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -956,6 +980,7 @@
       case 'tday': ui.todayDate = addISO(ui.todayDate || todayISO(), Number(el.dataset.d)); render(); break;
       case 'tteam': ui.todayTeam = id; render(); break;
       case 'pznew': newPauseSheet(); break;
+      case 'wkrule': weekendSheet(); break;
       case 'pzstart': startPause(id); break;
       case 'pzend': endPause(id); break;
       case 'pzdel': { const pz = P(); const it = pz.items.find(i => i.id === id); if (it) { if (it.tpl) { it.status = 'skipped'; toast('Removida só hoje — para parar de repetir, use “Fixas”'); } else pz.items = pz.items.filter(i => i !== it); try { nativeAlarm() && (window.AndroidOCR.cancelAlarm(id + ':s'), window.AndroidOCR.cancelAlarm(id + ':e')); } catch (e) {} save(); render(); } break; }
@@ -1012,7 +1037,7 @@
     const st = m.days[today];
     openSheet(`
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">${avatar(m.name, 'avatar', 'width:52px;height:52px;border-radius:17px;font-size:18px')}
-        <div style="flex:1"><h3>${esc(m.name)}</h3><div class="muted" style="margin:0">${esc(team.name)}${extraInfo(m) ? ' · ' + esc(extraInfo(m)) : ''}</div></div></div>
+        <div style="flex:1"><h3>${esc(m.name)}</h3><div class="muted" style="margin:0">${esc(team.name)}${extraInfo(m) ? ' · ' + esc(extraInfo(m)) : ''}${weekendHours() ? ' · fim de semana ' + esc(weekendHours()) : ''}</div></div></div>
       <div class="notice ${st === 'T' ? 'ok' : ''}" style="align-items:center">${st === 'T' ? ICONS.check : ICONS.coffee}<div><b>Hoje:</b> ${esc(info(st).label)}</div></div>
       <div class="card" style="box-shadow:none">${calendar(m, today.slice(0, 7), today, false)}</div>
       <div class="row-actions" style="margin-top:14px">
@@ -1244,7 +1269,7 @@
   }
 
   // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
-  const APP_VER = '2.6';
+  const APP_VER = '2.7';
   async function checkWebVersion() {
     if (window.AndroidOCR || location.protocol !== 'https:') return;
     try {
