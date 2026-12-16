@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "2.5",
+  "versionCode": 9,
+  "versionName": "2.6",
   "url": "https://raw.githubusercontent.com/Alisson790br/alisson-cine-app/main/escalafapp/android/EscalaFapp.apk",
-  "notes": "Importante: corrige a escala de 16/dez a 15/jan e protege contra escalas antigas. Inclui a tela de pausas de almoço."
+  "notes": "Novo: quem está online/offline por horário, cartões que filtram e registro de pausas com alarme (toca até você iniciar a pausa)."
 }
