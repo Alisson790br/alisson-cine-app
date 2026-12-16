@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "2.6",
+  "versionCode": 10,
+  "versionName": "2.7",
   "url": "https://raw.githubusercontent.com/Alisson790br/alisson-cine-app/main/escalafapp/android/EscalaFapp.apk",
-  "notes": "Novo: quem está online/offline por horário, cartões que filtram e registro de pausas com alarme (toca até você iniciar a pausa)."
+  "notes": "Fim de semana com horário único: 08:00 às 17:36 para todos."
 }
