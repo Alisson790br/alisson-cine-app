@@ -126,6 +126,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .ft1 input{border:0;border-top:1px solid var(--bd);border-radius:0;font-size:12px;padding:6px 7px;background:var(--card)}
 .ft1 .x{top:4px;right:4px;width:28px;height:28px;line-height:28px;font-size:17px}
 .ft1 .ld{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
+.btres{margin-top:12px;border-radius:16px;padding:14px;background:var(--claro)}
+.btres .big{font-size:30px;font-weight:800;color:var(--azul2);letter-spacing:-.02em;line-height:1.1}
+.btres .ln{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--azul2) 14%,transparent)}
+.btres .ln:last-child{border-bottom:0}.btres .ln b{white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2733;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -230,6 +234,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
     <input id="q" type="search" placeholder="Buscar cliente, nº, serviço">
     <select id="ord" aria-label="Ordenar"><option value="num">Nº ↓</option><option value="data">Data ↓</option><option value="valor">Valor ↓</option><option value="cli">Cliente A-Z</option></select>
   </div>
+  <button class="btn sec block" id="btnBtuList" style="margin-bottom:10px">Calculadora de BTUs</button>
   <div class="chips" id="fStat"></div>
   <div class="card" style="padding:4px 12px"><div class="list" id="list"></div></div>
   <div class="small" style="text-align:center" id="listInfo"></div>
@@ -277,6 +282,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
     <div id="campos"></div>
     <div class="small">Toque para adicionar:</div>
     <div class="chips" id="camposSug"></div>
+    <button class="btn sec block" id="btnBtuForm" style="margin-top:4px">Calcular BTUs do ambiente</button>
   </div>
 
   <div class="card">
@@ -689,6 +695,49 @@ function parse(texto,opt={}){
 return{parse,numerosPorExtenso,low};
 })();
 if(typeof module!=="undefined")module.exports=PF;
+</script>
+<script>/* ===== Calculadora de BTUs (regra prática usada no Brasil) =====
+   - 600 BTU/h por m² (sem sol da tarde) ou 800 BTU/h por m² (sol da tarde / o dia todo)
+   - +600 BTU/h por pessoa além da primeira
+   - +600 BTU/h por aparelho eletrônico que fica ligado (TV, computador, geladeira…)
+   - pé-direito acima de 3,00 m: +200 BTU/h por m² para cada metro a mais (proporcional)
+   - aparelho indicado = menor capacidade comercial que cobre a carga (sempre arredonda para cima) */
+const BTU=(()=>{
+  const TAMANHOS=[9000,12000,18000,24000,30000,36000,48000,60000];
+  const ALT_PADRAO=3.0;
+  function calc(o){
+    const larg=+o.larg,comp=+o.comp,alt=+o.alt,pes=Math.round(+o.pessoas),ele=Math.round(+o.elet);
+    const erros=[];
+    if(!(larg>0))erros.push("Informe a largura");else if(larg>50)erros.push("Largura acima de 50 m — confira");
+    if(!(comp>0))erros.push("Informe o comprimento");else if(comp>50)erros.push("Comprimento acima de 50 m — confira");
+    if(!(alt>0))erros.push("Informe a altura (pé-direito)");else if(alt<1.8||alt>12)erros.push("Altura fora do normal (1,80 a 12 m) — confira");
+    if(!(pes>=1))erros.push("Pessoas: no mínimo 1");else if(pes>200)erros.push("Pessoas acima de 200 — confira");
+    if(!(ele>=0))erros.push("Eletrônicos: 0 ou mais");else if(ele>100)erros.push("Eletrônicos acima de 100 — confira");
+    if(erros.length)return{ok:false,erros};
+    /* centímetros inteiros evitam erro de arredondamento (3,1 × 4,2 = 13,02 m² exatos) */
+    const areaCm2=Math.round(larg*100)*Math.round(comp*100);const area=areaCm2/10000;
+    const porM2=o.sol?800:600;
+    const base=Math.round(area*porM2);
+    const addPes=(pes-1)*600;
+    const addEle=ele*600;
+    const extraAlt=Math.max(0,Math.round(alt*100)-ALT_PADRAO*100)/100;
+    const addAlt=Math.round(area*200*extraAlt);
+    const carga=base+addPes+addEle+addAlt;
+    const indicado=TAMANHOS.find(t=>carga<=t)||null;
+    const folga=indicado?indicado-carga:0;
+    /* pouca folga (<5%): avisa que o próximo tamanho pode ser mais confortável */
+    const justo=indicado&&folga<indicado*0.05;
+    const proximo=justo?TAMANHOS[TAMANHOS.indexOf(indicado)+1]||null:null;
+    /* passou só um pouco do tamanho anterior (até 5%) */
+    const iA=indicado?TAMANHOS.indexOf(indicado)-1:TAMANHOS.length-1;const anterior=iA>=0?TAMANHOS[iA]:null;
+    const passouPouco=!!(anterior&&carga>anterior&&carga-anterior<=anterior*0.05);
+    const volume=Math.round(areaCm2*Math.round(alt*100)/1e4)/100;
+    return{ok:true,area,volume,porM2,base,addPes,addEle,addAlt,extraAlt,carga,indicado,justo,proximo,anterior,passouPouco,
+      multiplos:indicado?null:Math.ceil(carga/60000)};
+  }
+  return{calc,TAMANHOS};
+})();
+if(typeof module!=="undefined")module.exports=BTU;
 </script>
 <script>
 "use strict";
@@ -1509,6 +1558,63 @@ $("#cfgExcluir").onclick=async()=>{
   const id=S.ativa;S.empresas=S.empresas.filter(e=>e.id!==id);S.clientes=S.clientes.filter(x=>x.empresaId!==id);S.produtos=S.produtos.filter(x=>x.empresaId!==id);
   S.ativa=S.empresas[0].id;save();aplicaEmpresa();fillCfg();toast("Empresa excluída");
 };
+
+/* ===== calculadora de BTUs ===== */
+let btuUlt={larg:"",comp:"",alt:"2,70",pessoas:"1",elet:"0",sol:false};
+const fmtN=(v,d=2)=>(+v).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtBTU=v=>Math.round(v).toLocaleString("pt-BR");
+function abrirBTU(origem){ /* origem: "form" (preenche o documento aberto) ou "lista" */
+  const u=btuUlt;
+  openModal(`<h3>Calculadora de BTUs</h3>
+   <div class="row"><div><label style="margin-top:0">Largura (m)</label><input id="bL" inputmode="decimal" placeholder="ex.: 3,00" value="${esc(u.larg)}"></div>
+     <div><label style="margin-top:0">Comprimento (m)</label><input id="bC" inputmode="decimal" placeholder="ex.: 4,00" value="${esc(u.comp)}"></div></div>
+   <div class="row"><div><label>Altura / pé-direito (m)</label><input id="bA" inputmode="decimal" value="${esc(u.alt)}"></div>
+     <div><label>Pessoas no ambiente</label><input id="bP" inputmode="numeric" value="${esc(u.pessoas)}"></div></div>
+   <label>Eletrônicos ligados (TV, computador, geladeira…)</label><input id="bE" inputmode="numeric" value="${esc(u.elet)}">
+   <label>Sol no ambiente</label>
+   <div class="seg" id="bS"><button data-s="0" class="${u.sol?"":"on"}">Sem sol da tarde</button><button data-s="1" class="${u.sol?"on":""}">Sol da tarde / dia todo</button></div>
+   <div id="bRes"></div>
+   <div class="row" style="margin-top:12px"><button class="btn sec" id="bX">Fechar</button><button class="btn" id="bOk" disabled>${origem==="form"?"Colocar no documento":"Criar orçamento com isso"}</button></div>`);
+  let sol=!!u.sol,res=null;
+  const ler=()=>({larg:parseValor($("#bL").value),comp:parseValor($("#bC").value),alt:parseValor($("#bA").value),
+    pessoas:$("#bP").value.trim()===""?NaN:parseValor($("#bP").value),elet:$("#bE").value.trim()===""?NaN:parseValor($("#bE").value),sol});
+  const calc=()=>{
+    btuUlt={larg:$("#bL").value,comp:$("#bC").value,alt:$("#bA").value,pessoas:$("#bP").value,elet:$("#bE").value,sol};
+    const e=ler();
+    if(!$("#bL").value.trim()||!$("#bC").value.trim()){res=null;$("#bRes").innerHTML='<div class="small" style="margin-top:12px">Preencha largura e comprimento para calcular.</div>';$("#bOk").disabled=true;return}
+    if(e.pessoas%1||e.elet%1){res=null;$("#bRes").innerHTML='<div class="alert err">Pessoas e eletrônicos precisam ser números inteiros.</div>';$("#bOk").disabled=true;return}
+    const r=BTU.calc(e);res=r.ok?{...r,ent:e}:null;$("#bOk").disabled=!r.ok;
+    if(!r.ok){$("#bRes").innerHTML=r.erros.map(x=>`<div class="alert err">${esc(x)}</div>`).join("");return}
+    $("#bRes").innerHTML=`<div class="btres">
+      <div class="small" style="font-weight:700">Aparelho indicado</div>
+      <div class="big">${r.indicado?fmtBTU(r.indicado)+" BTUs":"Acima de 60.000 BTUs"}</div>
+      <div class="small" style="margin-bottom:8px">Carga térmica calculada: <b>${fmtBTU(r.carga)} BTU/h</b></div>
+      <div class="ln"><span>Área ${fmtN(e.larg)} × ${fmtN(e.comp)} m = ${fmtN(r.area)} m² × ${r.porM2}</span><b>${fmtBTU(r.base)}</b></div>
+      ${r.addPes?`<div class="ln"><span>${e.pessoas-1} pessoa(s) além da 1ª × 600</span><b>+ ${fmtBTU(r.addPes)}</b></div>`:""}
+      ${r.addEle?`<div class="ln"><span>${e.elet} eletrônico(s) × 600</span><b>+ ${fmtBTU(r.addEle)}</b></div>`:""}
+      ${r.addAlt?`<div class="ln"><span>Pé-direito ${fmtN(r.extraAlt)} m acima de 3 m (${fmtN(r.area)} m² × 200 × ${fmtN(r.extraAlt)})</span><b>+ ${fmtBTU(r.addAlt)}</b></div>`:""}
+      <div class="ln"><span><b>Total</b></span><b>${fmtBTU(r.carga)} BTU/h</b></div></div>
+      ${r.justo&&r.proximo?`<div class="alert warn">Ficou no limite do ${fmtBTU(r.indicado)} (folga de ${fmtBTU(r.indicado-r.carga)} BTU/h). Se o ambiente for muito quente, com muita janela ou telhado sem laje, prefira ${fmtBTU(r.proximo)} BTUs.</div>`:""}
+      ${r.passouPouco&&r.indicado?`<div class="alert warn">A carga passou só ${fmtBTU(r.carga-r.anterior)} BTU/h do ${fmtBTU(r.anterior)}. Pela regra, o indicado é ${fmtBTU(r.indicado)}. Num ambiente sem sol forte e bem vedado, o ${fmtBTU(r.anterior)} pode atender, mas vai trabalhar no limite.</div>`:""}
+      ${r.justo&&!r.proximo&&r.indicado?`<div class="alert warn">No limite do maior aparelho comum. Considere dividir em dois aparelhos.</div>`:""}
+      ${r.multiplos?`<div class="alert warn">A carga passa de 60.000 BTU/h: o normal é dividir em ${r.multiplos} ou mais aparelhos (ex.: ${r.multiplos} × ${fmtBTU(BTU.TAMANHOS.find(t=>t*r.multiplos>=r.carga))} BTUs) ou fazer um projeto técnico.</div>`:""}
+      <div class="small" style="margin-top:8px">Regra prática para quarto, sala e escritório: 600 BTU/m² (800 com sol da tarde), +600 por pessoa além da primeira e por eletrônico. Cozinha, comércio, salão com muito vidro ou laje sem forro pedem cálculo técnico de carga térmica.</div>`;
+  };
+  ["bL","bC","bA","bP","bE"].forEach(id=>$("#"+id).oninput=calc);
+  $$("#bS button").forEach(b=>b.onclick=()=>{sol=b.dataset.s==="1";$$("#bS button").forEach(x=>x.classList.toggle("on",x===b));calc()});
+  $("#bX").onclick=closeModal;
+  $("#bOk").onclick=()=>{if(!res)return;
+    const e=res.ent,camp=[["Ambiente",`${fmtN(e.larg)} × ${fmtN(e.comp)} m, pé-direito ${fmtN(e.alt)} m (${fmtN(res.area)} m²)`],
+      ["Carga térmica",`${fmtBTU(res.carga)} BTU/h${e.sol?" (com sol da tarde)":""}`],["Aparelho indicado",res.indicado?`${fmtBTU(res.indicado)} BTUs`:`${res.multiplos}+ aparelhos (acima de 60.000 BTU/h)`]];
+    closeModal();
+    if(origem!=="form"){DOC="orc";novo(null,"orc")}
+    camp.forEach(([n,v])=>{const i=F.campos.findIndex(c=>norm(c.n)===norm(n));if(i>=0)F.campos[i].v=v;else F.campos.push({n,v})});
+    formSujo=true;drawCampos();toast("Cálculo de BTUs adicionado em Informações adicionais",3200);
+  };
+  calc();setTimeout(()=>{const el=$("#bL");if(el&&!el.value)el.focus()},200);
+}
+$("#btnBtuForm").onclick=()=>abrirBTU("form");
+$("#btnBtuList").onclick=()=>abrirBTU("lista");
 
 /* ===== orçamento por voz ===== */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
