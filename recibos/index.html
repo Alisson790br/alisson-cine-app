@@ -569,6 +569,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
     <label class="chk"><input type="checkbox" id="cUseSig"> Colocar a assinatura no recibo</label>
   </div>
 
+</section>
+
+<!-- ===== AJUSTES ===== -->
+<section id="vAjs" class="hidden">
   <div class="card">
     <h2>Aparência</h2>
     <label style="margin-top:0">Abertura do app</label>
@@ -579,8 +583,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
   </div>
 
   <div class="card">
-    <h2>Backup</h2>
-    <p class="small" style="margin-top:0">Tudo fica guardado só neste aparelho. Faça backup de vez em quando — se o app for apagado do iPhone, os dados vão junto.</p>
+    <h2>Backup no Google Drive</h2>
+    <div id="drStatus" class="alert warn" style="margin-top:0">Não conectado. Os dados estão só neste iPhone.</div>
+    <div id="drOff">
+      <label>Código de conexão</label>
+      <textarea id="drCod" rows="3" placeholder="Cole aqui o código que aparece na página do conector (começa com https://script.google.com/…)" autocapitalize="off" autocorrect="off" spellcheck="false" style="min-height:70px;font-size:13px"></textarea>
+      <button class="btn block" id="drCon" style="margin-top:8px">Conectar</button>
+    </div>
+    <div id="drOn" class="hidden">
+      <label class="chk"><input type="checkbox" id="drAuto"> Backup automático (alguns segundos depois de cada alteração)</label>
+      <div class="row" style="margin-top:10px"><button class="btn" id="drAgora">Fazer backup agora</button><button class="btn sec" id="drRest">Restaurar</button></div>
+      <button class="btn ghost block" id="drDesc" style="margin-top:4px;color:var(--err)">Desconectar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Backup em arquivo</h2>
+    <p class="small" style="margin-top:0">Gera um arquivo com tudo (inclusive fotos) para guardar onde quiser, e restaura a partir dele.</p>
     <div class="row">
       <button class="btn sec" id="bkExport">Exportar</button>
       <button class="btn sec" id="bkImportBtn">Importar</button>
@@ -588,7 +607,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
     <input type="file" id="bkImport" accept=".json,application/json" class="hidden">
     <div class="small" id="bkInfo" style="margin-top:8px"></div>
   </div>
-  <div class="card small"><b>Instalar no iPhone:</b> abra no Safari → Compartilhar (quadrado com seta) → <b>Adicionar à Tela de Início</b>. Use sempre pelo ícone.</div>
+  <div class="card small"><b>Dell Notas</b> · versão de 15/12/2026 22:25<br>Instalar no iPhone: abra no Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. Use sempre pelo ícone.</div>
 </section>
 </main>
 
@@ -598,6 +617,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
   <button data-v="vProd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>Catálogo</button>
   <button data-v="vRel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Relatórios</button>
   <button data-v="vCfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Empresa</button>
+  <button data-v="vAjs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Ajustes</button>
 </nav>
 
 <!-- visualizar -->
@@ -975,7 +995,7 @@ function load(){
     if(r2){S=deV2(JSON.parse(r2));save()}
   }catch(e){storageOK=false}
 }
-function save(){try{localStorage.setItem(KEY3,JSON.stringify(S));return true}catch(e){toast(e&&e.name==="QuotaExceededError"?"Memória cheia: use logo/assinatura menor ou faça backup":"Não foi possível salvar neste navegador",4000);return false}}
+function save(){try{localStorage.setItem(KEY3,JSON.stringify(S));if(typeof DR!=="undefined"&&DR.url){DR.sujo=true;drSalva();agendaDrive()}return true}catch(e){toast(e&&e.name==="QuotaExceededError"?"Memória cheia: use logo/assinatura menor ou faça backup":"Não foi possível salvar neste navegador",4000);return false}}
 /* ===== fotos (IndexedDB: muito mais espaço que o armazenamento comum) ===== */
 const FOTOS={};
 const IDB={_db:null,
@@ -1029,9 +1049,9 @@ function ask(msg,ok="Confirmar",danger=false){return new Promise(res=>{
 
 /* ===== navegação ===== */
 let view="vList",editing=null;
-const TITULOS={vList:"Recibos",vForm:"Novo recibo",vCli:"Clientes",vProd:"Catálogo",vRel:"Relatórios",vCfg:"Empresa"};
+const TITULOS={vList:"Recibos",vForm:"Novo recibo",vCli:"Clientes",vProd:"Catálogo",vRel:"Relatórios",vCfg:"Empresa",vAjs:"Ajustes"};
 function show(v){
-  view=v;["vList","vForm","vCli","vProd","vRel","vCfg"].forEach(id=>$("#"+id).classList.toggle("hidden",id!==v));
+  view=v;["vList","vForm","vCli","vProd","vRel","vCfg","vAjs"].forEach(id=>$("#"+id).classList.toggle("hidden",id!==v));
   $$("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v||(v==="vForm"&&b.dataset.v==="vList")));
   const nm=F&&F.tipo==="orc"?"orçamento":"recibo";
   $("#hdTitle").textContent=v==="vForm"?(editing?"Editar ":"Novo ")+nm:v==="vList"?(DOC==="orc"?"Orçamentos":"Recibos"):TITULOS[v];
@@ -1043,7 +1063,7 @@ async function sairDoForm(){if(view==="vForm"&&formSujo){return ask("Sair sem sa
 $$("nav.tabs button").forEach(b=>b.onclick=async()=>{
   if(!(await sairDoForm()))return;formSujo=false;
   const v=b.dataset.v;
-  if(v==="vList")renderList();if(v==="vCli")renderCli();if(v==="vProd")renderProd();if(v==="vRel")renderRel();if(v==="vCfg")fillCfg();
+  if(v==="vList")renderList();if(v==="vCli")renderCli();if(v==="vProd")renderProd();if(v==="vRel")renderRel();if(v==="vCfg")fillCfg();if(v==="vAjs"){fillCfg();drUI()}
   show(v);
 });
 $("#fab").onclick=()=>$("#hdPlus").onclick();
@@ -1676,29 +1696,113 @@ $("#sigSave").onclick=()=>{if(!sctx){toast("Desenhe a assinatura no quadro");ret
   const cv=document.createElement("canvas");cv.width=x1-x0;cv.height=y1-y0;cv.getContext("2d").drawImage(sc,x0,y0,cv.width,cv.height,0,0,cv.width,cv.height);
   DB.cfg.sig=cv.toDataURL("image/png");DB.cfg.useSig=true;$("#cUseSig").checked=true;dirty=false;if(save())toast("Assinatura salva e ativada")};
 /* backup */
-$("#bkExport").onclick=async()=>{DB.app.ultBackup=new Date().toISOString();save();
+async function montarBackup(){
   const ids=[...new Set([...S.recibos,...S.orcs].flatMap(r=>(r.fotos||[]).map(f=>f.id)))];const fotos={};
-  if(ids.length)toast("Preparando backup com fotos…",5000);
   for(const id of ids){try{const d=FOTOS[id]||await IDB.get(id);if(d)fotos[id]=d}catch(_){}}
-  const name=`backup_recibos_${hoje()}.json`;await compartilhar(new Blob([JSON.stringify({...S,fotos})],{type:"application/json"}),name,"application/json");fillCfg()};
+  return{...S,fotos,geradoEm:new Date().toISOString()};
+}
+async function importarDados(d){
+  if(!d||!Array.isArray(d.recibos))throw new Error("invalido");
+  let nf=0;if(d.fotos&&typeof d.fotos==="object"){for(const[id,v]of Object.entries(d.fotos)){try{if(!(await IDB.get(id))){await IDB.put(id,v);nf++}}catch(_){}}}
+  delete d.fotos;delete d.geradoEm;
+  if(!(d.v===3&&Array.isArray(d.empresas)))d=deV2(d);
+  const vazio=!S.recibos.length&&!(S.orcs||[]).length;
+  d.empresas.forEach(e=>{const i=S.empresas.findIndex(x=>x.id===e.id);if(i<0)S.empresas.push({...EMP_BASE,...e});else if(vazio)S.empresas[i]={...EMP_BASE,...e}});
+  if(vazio&&d.app)S.app={...APP_PADRAO,...d.app};
+  const k=(x,c)=>x.empresaId+"|"+c;
+  const ids=new Set(S.recibos.map(r=>r.id)),nums=new Set(S.recibos.map(r=>k(r,r.num)));let add=0,skip=0,addO=0;
+  d.recibos.forEach(r=>{if(ids.has(r.id)||nums.has(k(r,r.num))){skip++;return}S.recibos.push(r);add++});
+  if(!S.orcs)S.orcs=[];const oids=new Set(S.orcs.map(r=>r.id)),onums=new Set(S.orcs.map(r=>k(r,r.num)));
+  (d.orcs||[]).forEach(r=>{if(oids.has(r.id)||onums.has(k(r,r.num))){skip++;return}S.orcs.push(r);addO++});
+  const cids=new Set(S.clientes.map(c=>c.id)),cn=new Set(S.clientes.map(c=>k(c,norm(c.nome))));(d.clientes||[]).forEach(c=>{if(!cids.has(c.id)&&!cn.has(k(c,norm(c.nome))))S.clientes.push(c)});
+  const pn=new Set(S.produtos.map(p=>k(p,norm(p.desc))));(d.produtos||[]).forEach(p=>{if(!pn.has(k(p,norm(p.desc))))S.produtos.push(p)});
+  save();aplicaEmpresa();fillCfg();renderList();
+  return`${add} recibo(s) e ${addO} orçamento(s) restaurados${skip?`, ${skip} já existiam`:""}${nf?`, ${nf} foto(s)`:""}`;
+}
+$("#bkExport").onclick=async()=>{DB.app.ultBackup=new Date().toISOString();save();toast("Preparando backup…",4000);
+  const d=await montarBackup();await compartilhar(new Blob([JSON.stringify(d)],{type:"application/json"}),`backup_recibos_${hoje()}.json`,"application/json");fillCfg()};
 $("#bkImportBtn").onclick=()=>$("#bkImport").click();
 $("#bkImport").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=async()=>{
-  try{let d=JSON.parse(fr.result);if(!d||!Array.isArray(d.recibos))throw 0;
-    let nf=0;if(d.fotos&&typeof d.fotos==="object"){for(const[id,v]of Object.entries(d.fotos)){try{if(!(await IDB.get(id))){await IDB.put(id,v);nf++}}catch(_){}}}
-    delete d.fotos;
-    if(!(d.v===3&&Array.isArray(d.empresas)))d=deV2(d);
-    const vazio=!S.recibos.length;
-    d.empresas.forEach(e=>{const i=S.empresas.findIndex(x=>x.id===e.id);if(i<0)S.empresas.push({...EMP_BASE,...e});else if(vazio)S.empresas[i]={...EMP_BASE,...e}});
-    if(vazio&&d.app)S.app={...APP_PADRAO,...d.app};
-    const k=(x,c)=>x.empresaId+"|"+c;
-    const ids=new Set(S.recibos.map(r=>r.id)),nums=new Set(S.recibos.map(r=>k(r,r.num)));let add=0,skip=0;
-    d.recibos.forEach(r=>{if(ids.has(r.id)||nums.has(k(r,r.num))){skip++;return}S.recibos.push(r);add++});
-    if(!S.orcs)S.orcs=[];const oids=new Set(S.orcs.map(r=>r.id)),onums=new Set(S.orcs.map(r=>k(r,r.num)));
-    (d.orcs||[]).forEach(r=>{if(oids.has(r.id)||onums.has(k(r,r.num)))return;S.orcs.push(r)});
-    const cids=new Set(S.clientes.map(c=>c.id)),cn=new Set(S.clientes.map(c=>k(c,norm(c.nome))));(d.clientes||[]).forEach(c=>{if(!cids.has(c.id)&&!cn.has(k(c,norm(c.nome))))S.clientes.push(c)});
-    const pn=new Set(S.produtos.map(p=>k(p,norm(p.desc))));(d.produtos||[]).forEach(p=>{if(!pn.has(k(p,norm(p.desc))))S.produtos.push(p)});
-    save();aplicaEmpresa();fillCfg();renderList();toast(`${add} recibo(s) importado(s)${skip?`, ${skip} já existiam`:""}${nf?`, ${nf} foto(s)`:""}`,3500)}
-  catch(err){toast("Arquivo de backup inválido")}};fr.readAsText(f);e.target.value=""};
+  try{toast(await importarDados(JSON.parse(fr.result)),4000)}catch(err){toast("Arquivo de backup inválido")}};fr.readAsText(f);e.target.value=""};
+
+/* ===== backup no Google Drive (conector Apps Script na conta do usuário) ===== */
+const DKEY="dellnotas.drive";
+let DR={url:"",pasta:"",auto:true,ult:"",ultTam:0,erro:"",sujo:false,dev:""};
+try{DR={...DR,...JSON.parse(localStorage.getItem(DKEY)||"{}")}}catch(_){}
+if(!DR.dev){DR.dev="iphone-"+Math.random().toString(36).slice(2,6)}
+const temDados=()=>S.recibos.length+(S.orcs||[]).length+S.clientes.length>0;
+const drSalva=()=>{try{localStorage.setItem(DKEY,JSON.stringify(DR))}catch(_){}};
+const RE_COD=/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[\w-]{20,}\/exec\?k=[\w-]{16,}$/;
+const fmtTam=b=>b>1048576?(b/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(b/1024))+" KB";
+async function drFetch(params,corpo){
+  const u=new URL(DR.url);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),90000);
+  try{const r=await fetch(u.toString(),corpo?{method:"POST",body:corpo,headers:{"Content-Type":"text/plain;charset=utf-8"},signal:ctl.signal}:{signal:ctl.signal});
+    const txt=await r.text();if(!r.ok)throw new Error("HTTP "+r.status);return txt}
+  catch(e){throw new Error(e.name==="AbortError"?"demorou demais (internet lenta?)":navigator.onLine===false?"sem internet":e.message||"falha de rede")}
+  finally{clearTimeout(tm)}
+}
+const drJSON=txt=>{let j;try{j=JSON.parse(txt)}catch(_){throw new Error("o conector respondeu algo inesperado — confira se ele foi implantado com acesso “Qualquer pessoa”")}
+  if(!j.ok)throw new Error(j.erro==="chave"?"código de conexão inválido (chave errada)":j.erro==="pasta"?"o conector não encontrou a pasta do Drive":"erro do conector: "+(j.erro||"?"));return j};
+let drOcupado=false,drTimer=null;
+async function backupDrive(manual){
+  if(!DR.url||drOcupado)return;
+  /* aparelho vazio nunca envia backup (evita apagar um backup bom por engano) */
+  if(!temDados()){DR.sujo=false;drSalva();if(manual)toast("Ainda não há nada para salvar neste aparelho. Se você tem backup, use Restaurar.",5000);drUI();return}
+  drOcupado=true;DR.sujo=false;drSalva();drUI("Enviando backup…");
+  try{const corpo=JSON.stringify(await montarBackup());
+    if(corpo.length>45e6)throw new Error("backup grande demais (mais de 45 MB) — use o backup em arquivo");
+    const j=drJSON(await drFetch({a:"salvar",dia:hoje(),dev:DR.dev},corpo));
+    DR.ult=new Date().toISOString();DR.ultTam=corpo.length;DR.erro="";if(j.pasta)DR.pasta=j.pasta;
+    if(manual)toast("Backup salvo no Google Drive");
+  }catch(e){DR.sujo=true;DR.erro=e.message;if(manual)toast("Backup não foi feito: "+e.message,5000)}
+  finally{drOcupado=false;drSalva();drUI()}
+}
+function agendaDrive(ms=15000){if(!DR.url||!DR.auto)return;clearTimeout(drTimer);drTimer=setTimeout(()=>backupDrive(false),ms)}
+function drPrecisa(){return DR.url&&DR.auto&&(DR.sujo||!DR.ult||Date.now()-new Date(DR.ult)>864e5)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&drPrecisa())agendaDrive(4000)});
+window.addEventListener("online",()=>{if(drPrecisa())agendaDrive(3000)});
+function drUI(msg){
+  const st=$("#drStatus");if(!st)return;
+  const on=!!DR.url;$("#drOff").classList.toggle("hidden",on);$("#drOn").classList.toggle("hidden",!on);$("#drAuto").checked=!!DR.auto;
+  let cls="warn",txt="Não conectado. Os dados estão só neste iPhone.";
+  if(on){
+    if(msg){cls="ok";txt=msg}
+    else if(DR.erro){cls="err";txt=`Último backup falhou: ${DR.erro}.${DR.ult?` Último que deu certo: ${fmtDH(DR.ult)}.`:""} ${DR.auto?"Vou tentar de novo sozinho.":""}`}
+    else if(DR.ult){cls="ok";txt=`Conectado${DR.pasta?` à pasta “${DR.pasta}”`:""}. Último backup: ${fmtDH(DR.ult)} (${fmtTam(DR.ultTam)}).${DR.sujo?" Há alterações aguardando envio.":""}`}
+    else{cls="warn";txt=`Conectado${DR.pasta?` à pasta “${DR.pasta}”`:""}. Nenhum backup enviado ainda.`}
+  }
+  st.className="alert "+cls;st.textContent=txt;
+}
+$("#drCon").onclick=async()=>{
+  const cod=$("#drCod").value.trim().replace(/\s+/g,"");
+  if(!RE_COD.test(cod)){toast("Esse código não parece certo. Ele começa com https://script.google.com/macros/s/ e termina com ?k=…",5000);return}
+  const b=$("#drCon");b.disabled=true;b.textContent="Testando…";const antigo=DR.url;DR.url=cod;
+  try{const j=drJSON(await drFetch({a:"teste"}));DR.pasta=j.pasta||"";DR.erro="";DR.auto=true;drSalva();drUI();
+    if(temDados()){DR.sujo=true;drSalva();toast(`Conectado à pasta “${DR.pasta}”. Fazendo o primeiro backup…`,3500);backupDrive(true)}
+    else{let n=0;try{n=(drJSON(await drFetch({a:"lista"})).arquivos||[]).length}catch(_){}
+      if(n){toast(`Conectado. Encontrei ${n} backup(s) na pasta — escolha um para restaurar.`,4500);$("#drRest").onclick()}
+      else toast(`Conectado à pasta “${DR.pasta}”. O backup começa quando você criar o primeiro recibo.`,4500)}}
+  catch(e){DR.url=antigo;drSalva();toast("Não conectou: "+e.message,6000)}
+  finally{b.disabled=false;b.textContent="Conectar"}
+};
+$("#drAuto").onchange=()=>{DR.auto=$("#drAuto").checked;drSalva();drUI();if(DR.auto&&drPrecisa())agendaDrive(2000)};
+$("#drAgora").onclick=()=>backupDrive(true);
+$("#drDesc").onclick=async()=>{if(!(await ask("Desconectar o backup do Google Drive? Os backups que já estão na pasta continuam lá.","Desconectar",true)))return;
+  DR={url:"",pasta:"",auto:true,ult:"",ultTam:0,erro:"",sujo:false};drSalva();$("#drCod").value="";drUI();toast("Desconectado")};
+$("#drRest").onclick=async()=>{
+  openModal(`<h3>Restaurar do Google Drive</h3><div id="rsL" class="small">Buscando backups…</div><button class="btn ghost block" id="rsX" style="margin-top:8px">Fechar</button>`);$("#rsX").onclick=closeModal;
+  try{const j=drJSON(await drFetch({a:"lista"}));const L=j.arquivos||[];
+    if(!$("#rsL"))return;
+    $("#rsL").innerHTML=L.length?`<div class="small" style="margin-bottom:8px">Escolha o backup. O que já existe no app é mantido; só entra o que estiver faltando.</div>`+L.map(f=>(()=>{const m=f.nome.match(/^backup_dellnotas_(\d{4})-(\d{2})-(\d{2})(?:_([\w-]+))?\.json$/)||[];const ap=m[4]||"";
+      return`<button class="opt" data-id="${esc(f.id)}"><div><b>${m[1]?`${m[3]}/${m[2]}/${m[1]}`:esc(f.nome)}${ap?` · ${ap===DR.dev?"este iPhone":esc(ap)}`:""}</b><span>salvo em ${fmtDH(f.data)} · ${fmtTam(f.tam)}</span></div></button>`})()).join(""):"Nenhum backup na pasta ainda.";
+    $$("#rsL [data-id]").forEach(bt=>bt.onclick=async()=>{
+      if(!(await ask("Restaurar esse backup? Recibos e orçamentos que faltarem neste iPhone serão adicionados.","Restaurar")))return;
+      toast("Baixando backup…",8000);
+      try{const txt=await drFetch({a:"baixar",id:bt.dataset.id});let d;try{d=JSON.parse(txt)}catch(_){throw new Error("arquivo inválido")}
+        if(d&&d.ok===false)drJSON(txt);toast(await importarDados(d),5000)}catch(e){toast("Não restaurou: "+e.message,5000)}});
+  }catch(e){if($("#rsL"))$("#rsL").innerHTML=`<div class="alert err">${esc(e.message)}</div>`}
+};
 
 /* ===== empresas ===== */
 function aplicaEmpresa(){
@@ -1975,7 +2079,7 @@ $$("#abert button").forEach(b=>b.onclick=()=>{DB.app.abertura=b.dataset.a;save()
 
 /* ===== início ===== */
 load();aplicaTema();
-if(/^#ver=/.test(location.hash)){$("#splash")&&$("#splash").remove();abrirViewer()}else{aplicaEmpresa();renderList();show("vList");abertura();setTimeout(limpaFotos,3000)}
+if(/^#ver=/.test(location.hash)){$("#splash")&&$("#splash").remove();abrirViewer()}else{aplicaEmpresa();renderList();show("vList");abertura();setTimeout(limpaFotos,3000);if(drPrecisa())agendaDrive(6000)}
 if("serviceWorker"in navigator&&location.protocol==="https:"&&!/claude(usercontent)?\.(ai|com)$/.test(location.hostname)){
   fetch("sw.js",{method:"HEAD"}).then(r=>{if(r.ok)navigator.serviceWorker.register("sw.js")}).catch(()=>{})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
