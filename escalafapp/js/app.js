@@ -349,6 +349,215 @@
 
   const extraInfo = m => [m.group ? 'Grupo ' + m.group : '', m.hours || '', m.lunch ? 'almoço ' + m.lunch : ''].filter(Boolean).join(' · ');
 
+
+  // ================= MINHAS PAUSAS (registro + alarme) =================
+  const PTYPES = [['Lanche', '☕'], ['Almoço', '🍽️'], ['Pessoal', '🚻'], ['Treinamento', '📚'], ['Feedback', '💬'], ['Outra', '⏸️']];
+  const pIcon = t => (PTYPES.find(x => x[0] === t) || PTYPES[5])[1];
+  const P = () => (db.pauses = db.pauses || { templates: [], items: [] });
+  const tsOf = (date, hm) => { const [y, mo, d] = date.split('-').map(Number); const [h, mi] = hm.split(':').map(Number); return new Date(y, mo - 1, d, h, mi, 0, 0).getTime(); };
+  const nowTs = () => { const q = new URLSearchParams(location.search); const t = q.get('now'); if (t && q.get('today')) return tsOf(q.get('today'), t) + (Date.now() % 60000); return Date.now(); };
+  const hmOf = ts => { const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const minsBetween = (a, b) => Math.max(0, Math.round((b - a) / 60000));
+  const nativeAlarm = () => !!(window.AndroidOCR && window.AndroidOCR.scheduleAlarm);
+
+  // cria as pausas fixas ("todo dia de trabalho") para os próximos 7 dias e agenda os alarmes do Android
+  function syncPauses() {
+    const pz = P(), me = findMe(), today = todayISO();
+    for (let k = 0; k < 7; k++) {
+      const d = addISO(today, k);
+      const code = me ? me.m.days[d] : undefined;
+      if (code != null && code !== 'T') continue; // folga/férias: sem pausa
+      for (const t of pz.templates) if (!pz.items.some(i => i.tpl === t.id && i.date === d)) pz.items.push({ id: uid(), tpl: t.id, date: d, type: t.type, start: t.start, end: t.end, status: 'planned' });
+    }
+    // mantém só os últimos 60 dias no histórico
+    const cut = addISO(today, -60); pz.items = pz.items.filter(i => i.date >= cut);
+    if (nativeAlarm()) {
+      const now = nowTs();
+      for (const i of pz.items) {
+        try {
+          if (i.status === 'planned' && tsOf(i.date, i.start) > now - 60000) window.AndroidOCR.scheduleAlarm(i.id + ':s', tsOf(i.date, i.start), `Hora da pausa: ${i.type}`, `Saída ${i.start} · volta ${i.end || '—'} — abra e toque em Iniciar pausa`);
+          else window.AndroidOCR.cancelAlarm(i.id + ':s');
+          if ((i.status === 'planned' || i.status === 'running') && i.end && tsOf(i.date, i.end) > now - 60000) window.AndroidOCR.scheduleAlarm(i.id + ':e', tsOf(i.date, i.end), `Hora de voltar: ${i.type}`, `Volta ${i.end} — abra e toque em Marcar retorno`);
+          else window.AndroidOCR.cancelAlarm(i.id + ':e');
+        } catch (e) {}
+      }
+    }
+  }
+
+  // som do alarme (dentro do app) até a pessoa tocar no botão
+  let actx = null, ringTimer = null, ringing = null;
+  function unlockAudio() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: toca mesmo no modo silencioso
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+  }
+  document.addEventListener('touchstart', unlockAudio, { passive: true });
+  document.addEventListener('click', unlockAudio);
+  function beep() {
+    try {
+      if (!actx) return; const t0 = actx.currentTime;
+      [0, 0.28, 0.56].forEach((d, k) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'square'; o.frequency.value = k === 2 ? 1320 : 990;
+        g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.35, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.22);
+        o.connect(g); g.connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + 0.25);
+      });
+    } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate([400, 200, 400]); } catch (e) {}
+  }
+  function dueAlarm() {
+    const pz = P(), now = nowTs();
+    for (const i of pz.items) {
+      if (i.status === 'planned') {
+        const s = tsOf(i.date, i.start), e = i.end ? tsOf(i.date, i.end) : s + 3 * 3600000;
+        if (now >= s && now < e) return { i, kind: 'start' };
+        if (now >= e) { i.status = 'missed'; save(); }
+      } else if (i.status === 'running' && i.end) {
+        if (now >= tsOf(i.realDate || i.date, i.end)) return { i, kind: 'end' };
+      }
+    }
+    return null;
+  }
+  function checkAlarms() {
+    const due = dueAlarm();
+    if (!due) { stopRing(); return; }
+    if (ringing && ringing.i.id === due.i.id && ringing.kind === due.kind) return;
+    showRing(due);
+  }
+  function showRing(due) {
+    stopRing(); ringing = due;
+    const { i, kind } = due;
+    let el = $('#ring'); if (!el) { el = document.createElement('div'); el.id = 'ring'; document.body.appendChild(el); }
+    el.className = 'ring ' + (kind === 'start' ? 'go' : 'back');
+    el.innerHTML = `<div class="ring-in"><div class="ring-ic">${pIcon(i.type)}</div>
+      <div class="ring-t">${kind === 'start' ? 'Hora da pausa' : 'Hora de voltar'}</div>
+      <div class="ring-n">${esc(i.type)}</div>
+      <div class="ring-h">${kind === 'start' ? `Saída ${i.start}${i.end ? ' · volta ' + i.end : ''}` : `Você saiu às ${hmOf(i.realStart)} · volta prevista ${i.end}`}</div>
+      <button class="ring-btn" id="ring-ok">${kind === 'start' ? 'Iniciar pausa' : 'Marcar retorno'}</button>
+      <div class="ring-tip">O aviso só para quando você tocar no botão</div></div>`;
+    $('#ring-ok').onclick = () => { if (kind === 'start') startPause(i.id); else endPause(i.id); };
+    el.classList.add('show');
+    unlockAudio(); beep();
+    ringTimer = setInterval(beep, 1300);
+  }
+  function stopRing() {
+    clearInterval(ringTimer); ringTimer = null; ringing = null;
+    const el = $('#ring'); if (el) el.classList.remove('show');
+    try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
+  }
+  function startPause(id) {
+    const i = P().items.find(x => x.id === id); if (!i) return;
+    i.status = 'running'; i.realStart = nowTs(); i.realDate = todayISO();
+    try { nativeAlarm() && window.AndroidOCR.cancelAlarm(i.id + ':s'); } catch (e) {}
+    save(); stopRing(); syncPauses(); if (!imp) render(); toast(`Pausa iniciada às ${hmOf(i.realStart)}`);
+  }
+  function endPause(id) {
+    const i = P().items.find(x => x.id === id); if (!i) return;
+    i.status = 'done'; i.realEnd = nowTs();
+    try { nativeAlarm() && window.AndroidOCR.cancelAlarm(i.id + ':e'); } catch (e) {}
+    save(); stopRing(); syncPauses(); if (!imp) render(); toast(`Retorno marcado às ${hmOf(i.realEnd)} · ${minsBetween(i.realStart, i.realEnd)} min de pausa`);
+  }
+  setInterval(checkAlarms, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncPauses(); checkAlarms(); } });
+
+  function pauseRow(i, withDate) {
+    const planned = `${i.start}${i.end ? ' – ' + i.end : ''}`;
+    let st = '', act = '', extra = '';
+    if (i.status === 'planned') { st = '<span class="pst plan">Agendada</span>'; act = `<button class="btn small ghost" data-act="pzstart" data-id="${i.id}">Iniciar agora</button>`; }
+    if (i.status === 'running') {
+      const m = minsBetween(i.realStart, nowTs());
+      st = '<span class="pst run">Em pausa</span>'; extra = `<span class="pz-real">Saiu ${hmOf(i.realStart)} · ${m} min</span>`;
+      act = `<button class="btn small" data-act="pzend" data-id="${i.id}">Marcar retorno</button>`;
+    }
+    if (i.status === 'done') {
+      const m = minsBetween(i.realStart, i.realEnd), plan = i.end ? minsBetween(tsOf(i.date, i.start), tsOf(i.date, i.end)) : null;
+      const over = plan != null && m > plan ? `<b class="over">+${m - plan} min</b>` : '';
+      st = '<span class="pst ok">Concluída</span>'; extra = `<span class="pz-real">Saiu ${hmOf(i.realStart)} · voltou ${hmOf(i.realEnd)} · <b>${m} min</b> ${over}</span>`;
+    }
+    if (i.status === 'missed') st = '<span class="pst miss">Não iniciada</span>';
+    return `<div class="pzrow ${i.status}"><div class="pz-ic">${pIcon(i.type)}</div><div class="pz-tx"><b>${esc(i.type)} <small>${withDate ? fmtShort(i.date) + ' · ' : ''}${planned}${i.tpl ? ' · todo dia' : ''}</small></b>${extra}<div class="pz-act">${st}${act}</div></div>
+      ${i.status === 'planned' ? `<button class="pz-x" data-act="pzdel" data-id="${i.id}" aria-label="Remover">${ICONS.close}</button>` : ''}</div>`;
+  }
+  function myPausesCard() {
+    const pz = P(), today = todayISO();
+    const list = pz.items.filter(i => i.date === today && i.status !== 'skipped').sort((a, b) => a.start.localeCompare(b.start));
+    const done = list.filter(i => i.status === 'done');
+    const total = done.reduce((a, i) => a + minsBetween(i.realStart, i.realEnd), 0);
+    return `<div class="section-title">Minhas pausas de hoje<span class="count">${list.length}</span></div>
+      <div class="card pzcard">${list.length ? list.map(i => pauseRow(i)).join('') : `<div class="pz-empty">Nenhuma pausa registrada para hoje. Cadastre a saída e a volta: o app avisa na hora e o aviso só para quando você tocar em <b>Iniciar pausa</b>.</div>`}
+        <div class="pz-foot">${done.length ? `<span>Total em pausa hoje: <b>${total} min</b></span>` : '<span></span>'}<span class="pz-links"><button data-act="pzhist">Histórico</button>${pz.templates.length ? `<button data-act="pzfixed">Fixas (${pz.templates.length})</button>` : ''}</span></div>
+        <div class="row-actions" style="margin-top:10px"><button class="btn block" data-act="pznew">+ Registrar pausa</button></div>
+        ${!nativeAlarm() ? `<div class="pz-warn">${ICONS.info}<span>No iPhone o aviso toca com o app aberto. Para avisar com o app fechado, use “Alerta no Calendário” ao salvar a pausa.</span></div>` : ''}
+      </div>`;
+  }
+  function newPauseSheet() {
+    const me = findMe();
+    const lunch = me && parseRange(me.m.lunch);
+    openSheet(`<h3>Registrar pausa</h3><div class="muted">Na hora da saída o app avisa até você tocar em “Iniciar pausa”; na hora da volta, até “Marcar retorno”.</div>
+      <div class="ptypes">${PTYPES.map(([t, ic], k) => `<button class="ptype ${k === 0 ? 'on' : ''}" data-t="${t}">${ic} ${t}</button>`).join('')}</div>
+      <label class="field" id="np-other" style="display:none"><span>Nome da pausa</span><input id="np-on" placeholder="Ex.: Ginástica laboral"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="field"><span>Saída</span><input id="np-s" type="time" value=""></label>
+        <label class="field"><span>Volta</span><input id="np-e" type="time" value=""></label>
+      </div>
+      <label class="field"><span>Dia</span><select id="np-d">${[0, 1, 2, 3, 4, 5, 6].map(k => { const d = addISO(todayISO(), k); return `<option value="${d}">${k === 0 ? 'Hoje' : k === 1 ? 'Amanhã' : ''} ${fmtShort(d)}</option>`; }).join('')}</select></label>
+      <label class="chk"><input type="checkbox" id="np-r"> Repetir todo dia de trabalho (pula folgas e férias)</label>
+      ${lunch ? `<button class="btn ghost small" id="np-l" style="margin:4px 0 6px">🍽️ Usar meu almoço da escala (${hhmm(lunch.s)} – ${hhmm(lunch.e)})</button>` : ''}
+      <div class="row-actions"><button class="btn" id="np-ok">Salvar pausa</button></div>
+      ${!nativeAlarm() ? `<button class="btn ghost block" id="np-cal" style="margin-top:8px">📅 Salvar e criar alerta no Calendário</button>` : ''}`, r => {
+      let type = 'Lanche';
+      $$('.ptype', r).forEach(b => b.onclick = () => { $$('.ptype', r).forEach(x => x.classList.remove('on')); b.classList.add('on'); type = b.dataset.t; $('#np-other', r).style.display = type === 'Outra' ? 'block' : 'none'; });
+      const lb = $('#np-l', r); if (lb) lb.onclick = () => { $$('.ptype', r).forEach(x => x.classList.toggle('on', x.dataset.t === 'Almoço')); type = 'Almoço'; $('#np-s', r).value = hhmm(lunch.s); $('#np-e', r).value = hhmm(lunch.e); $('#np-r', r).checked = true; };
+      const doSave = cal => {
+        const st = $('#np-s', r).value, en = $('#np-e', r).value, d = $('#np-d', r).value, rep = $('#np-r', r).checked;
+        const tName = type === 'Outra' ? ($('#np-on', r).value.trim() || 'Outra') : type;
+        if (!/^\d\d:\d\d$/.test(st)) { toast('Informe o horário de saída'); return; }
+        if (en && en <= st) { toast('A volta precisa ser depois da saída'); return; }
+        const pz = P();
+        const clash = pz.items.find(i => i.date === d && i.status !== 'missed' && i.end && en && st < i.end && en > i.start);
+        if (clash) { toast(`Conflita com ${clash.type} (${clash.start} – ${clash.end})`); return; }
+        let item;
+        if (rep) { const t = { id: uid(), type: tName, start: st, end: en }; pz.templates.push(t); syncPauses(); item = pz.items.find(i => i.tpl === t.id && i.date === d) || pz.items.find(i => i.tpl === t.id); }
+        else { item = { id: uid(), date: d, type: tName, start: st, end: en, status: 'planned' }; pz.items.push(item); }
+        if (item && d === todayISO() && tsOf(d, st) <= nowTs() && (!en || tsOf(d, en) > nowTs())) toast('Esse horário já começou — o aviso vai tocar agora');
+        save(); syncPauses(); closeSheet(); render(); checkAlarms();
+        if (cal && item) calendarAlert(item, rep);
+        else toast(rep ? 'Pausa fixa salva para os dias de trabalho' : 'Pausa registrada');
+      };
+      $('#np-ok', r).onclick = () => doSave(false);
+      const c = $('#np-cal', r); if (c) c.onclick = () => doSave(true);
+    });
+  }
+  // iPhone: alerta no Calendário (toca mesmo com o app fechado)
+  function calendarAlert(i, repeat) {
+    const z = (d, hm) => d.replace(/-/g, '') + 'T' + hm.replace(':', '') + '00';
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EscalaFapp//PT', 'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT', `UID:${i.id}@escalafapp`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+      `DTSTART:${z(i.date, i.start)}`, `DTEND:${z(i.date, i.end || i.start)}`, `SUMMARY:Pausa: ${i.type}`,
+      repeat ? 'RRULE:FREQ=DAILY' : '',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:Hora da pausa (${i.type})`, 'TRIGGER:PT0M', 'END:VALARM',
+      i.end ? 'BEGIN:VALARM' : '', i.end ? 'ACTION:DISPLAY' : '', i.end ? 'DESCRIPTION:Hora de voltar da pausa' : '', i.end ? `TRIGGER;RELATED=END:PT0M` : '', i.end ? 'END:VALARM' : '',
+      'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    const url = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines);
+    const a = document.createElement('a'); a.href = url; a.download = `pausa-${i.type}.ics`; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+    toast('Toque em “Adicionar” para criar o alerta no Calendário');
+  }
+  function historySheet() {
+    const pz = P();
+    const past = pz.items.filter(i => i.status === 'done' || i.status === 'missed' || i.status === 'running').sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+    const byDay = {}; past.forEach(i => (byDay[i.date] = byDay[i.date] || []).push(i));
+    const days = Object.keys(byDay);
+    openSheet(`<h3>Histórico de pausas</h3><div class="muted">Saída e volta reais de cada pausa (últimos 60 dias)</div>
+      ${days.length ? days.map(d => { const tot = byDay[d].filter(i => i.status === 'done').reduce((a, i) => a + minsBetween(i.realStart, i.realEnd), 0); return `<div class="section-title">${fmtShort(d)}<span class="count">${tot} min</span></div><div class="card pzcard" style="box-shadow:none">${byDay[d].map(i => pauseRow(i)).join('')}</div>`; }).join('') : '<div class="pz-empty">Nenhuma pausa registrada ainda.</div>'}`, r => bind(r));
+  }
+  function fixedSheet() {
+    const pz = P();
+    openSheet(`<h3>Pausas fixas</h3><div class="muted">Criadas automaticamente em todo dia de trabalho</div>
+      <div class="card pzcard" style="box-shadow:none">${pz.templates.map(t => `<div class="pzrow"><div class="pz-ic">${pIcon(t.type)}</div><div class="pz-tx"><b>${esc(t.type)} <small>${t.start}${t.end ? ' – ' + t.end : ''}</small></b></div><button class="pz-x" data-act="pztdel" data-id="${t.id}">${ICONS.trash}</button></div>`).join('')}</div>`, r => bind(r));
+  }
+
   // ---------------- toast / sheet ----------------
   let toastT;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
@@ -463,6 +672,7 @@
         ${m.hours && st === 'T' ? `<div class="hours">${ICONS.clock}${esc(m.hours)}</div>` : ''}${m.lunch && st === 'T' ? ` <div class="hours">${ICONS.coffee}${(() => { const r = parseRange(m.lunch), n = nowMin(); return r && n >= r.s && n < r.e ? 'Em pausa · volta ' + hhmm(r.e) : 'Almoço ' + esc(m.lunch); })()}</div>` : ''}
       </div>
       ${nextCard}
+      ${myPausesCard()}
       <div class="mini-stats">
         <div class="stat t"><b>${cnt('T')}</b><span>Trabalho</span></div>
         <div class="stat fo"><b>${cnt('FO')}</b><span>Folgas</span></div>
@@ -513,13 +723,53 @@
       <div class="date-nav"><button data-act="tday" data-d="-1">${ICONS.left}</button><div class="mid"><b>${fmtLong(d)}</b><span>${relTxt}</span></div><button data-act="tday" data-d="1">${ICONS.right}</button></div>
       <div class="chips"><button class="pill ${ui.todayTeam === 'all' ? 'on' : ''}" data-act="tteam" data-id="all">Todas</button>${db.teams.map(t => `<button class="pill ${ui.todayTeam === t.id ? 'on' : ''}" data-act="tteam" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
     if (mode === 'pausas') return head + viewPauses(work, rel === 0, meId);
-    return head + `
-      <div class="summary">
-        <div style="background:var(--t-bg);color:var(--t)"><b>${work.length}</b><span>Trabalhando</span></div>
-        <div style="background:var(--fo-bg);color:var(--fo)"><b>${off.length}</b><span>De folga</span></div>
-        <div style="background:var(--fe-bg);color:var(--fe)"><b>${vac.length}</b><span>Férias</span></div>
-      </div>
-      ${sec('Trabalhando', work)}${sec('De folga', off)}${sec('Férias', vac)}${sec('Sem escala neste dia', other)}`;
+    // ----- status em tempo real (só hoje): online / em pausa / ainda vai entrar / offline -----
+    const isToday = rel === 0, n = nowMin();
+    const live = p => {
+      if (!isToday) return null;
+      const h = parseRange(p.m.hours);
+      if (!h) return { k: 'unk', label: 'sem horário', ord: 4 };
+      if (n < h.s) return { k: 'soon', label: `entra ${hhmm(h.s)}`, ord: 2 };
+      if (n >= h.e) return { k: 'offline', label: `saiu ${hhmm(h.e)}`, ord: 3 };
+      const l = parseRange(p.m.lunch);
+      if (l && n >= l.s && n < l.e) return { k: 'pause', label: `em pausa · volta ${hhmm(l.e)}`, ord: 1 };
+      return { k: 'online', label: `até ${hhmm(h.e)}`, ord: 0 };
+    };
+    work.forEach(p => { p.live = live(p); });
+    const online = work.filter(p => p.live && p.live.k === 'online');
+    const paused = work.filter(p => p.live && p.live.k === 'pause');
+    const f = ui.todayFilter || null;
+    const card = (key, n, label, color, bg, sub) => `<button class="sumcard ${f === key ? 'on' : ''} ${f && f !== key ? 'dim' : ''}" style="--c:${color};--b:${bg}" data-act="tfilter" data-v="${key}"><b>${n}</b><span>${label}</span>${sub ? `<em>${sub}</em>` : ''}</button>`;
+    const cards = isToday
+      ? card('online', online.length, 'Online agora', 'var(--t)', 'var(--t-bg)', paused.length ? `+${paused.length} em pausa` : '') + card('work', work.length, 'Trabalham hoje', '#0ea5e9', 'rgba(14,165,233,.13)') + card('off', off.length, 'De folga', 'var(--fo)', 'var(--fo-bg)') + card('vac', vac.length, 'Férias', 'var(--fe)', 'var(--fe-bg)')
+      : card('work', work.length, 'Trabalham', '#0ea5e9', 'rgba(14,165,233,.13)') + card('off', off.length, 'De folga', 'var(--fo)', 'var(--fo-bg)') + card('vac', vac.length, 'Férias', 'var(--fe)', 'var(--fe-bg)');
+    const liveItem = p => {
+      const L = p.live;
+      const right = L ? `<span class="live live-${L.k}"><i></i>${L.k === 'online' ? 'Online' : L.k === 'pause' ? 'Em pausa' : L.k === 'soon' ? 'Ainda não entrou' : L.k === 'offline' ? 'Offline' : '—'}</span>` : chip(p.c);
+      return `<button class="person ${p.m.id === meId ? 'me' : ''} ${L && (L.k === 'offline') ? 'faded' : ''}" data-act="person" data-id="${p.m.id}">${avatar(p.m.name)}<div class="nm"><b>${esc(p.m.name)}${p.m.id === meId ? '<span class="badge-me">VOCÊ</span>' : ''}</b><span>${esc([ui.todayTeam === 'all' ? p.t.name : '', p.m.group ? 'Grupo ' + p.m.group : '', L ? L.label : (p.m.lunch ? 'almoço ' + p.m.lunch : '')].filter(Boolean).join(' · '))}</span></div>${right}</button>`;
+    };
+    // agrupa por horário de trabalho
+    const byShift = arr => {
+      const g = {};
+      arr.forEach(p => { const h = parseRange(p.m.hours); const k = h ? `${hhmm(h.s)} – ${hhmm(h.e)}` : 'Sem horário'; (g[k] = g[k] || { s: h ? h.s : 9999, e: h ? h.e : 0, ppl: [] }).ppl.push(p); });
+      return Object.entries(g).sort((x, y) => x[1].s - y[1].s);
+    };
+    const shiftBlocks = arr => byShift(arr).map(([k, g]) => {
+      const ppl = g.ppl.slice().sort((x, y) => ((x.live && x.live.ord) || 0) - ((y.live && y.live.ord) || 0) || x.m.name.localeCompare(y.m.name));
+      const on = ppl.filter(p => p.live && p.live.k === 'online').length, pz = ppl.filter(p => p.live && p.live.k === 'pause').length, offc = ppl.filter(p => p.live && p.live.k === 'offline').length, soonc = ppl.filter(p => p.live && p.live.k === 'soon').length;
+      const state = !isToday || !g.ppl[0] ? '' : n < g.s ? `<span class="sh-st soon">começa ${hhmm(g.s)}</span>` : n >= g.e ? `<span class="sh-st off">encerrado</span>` : `<span class="sh-st on">em andamento</span>`;
+      return `<div class="shift"><div class="sh-h"><div><b>${k}</b>${state}</div><span>${g.ppl.length} ${g.ppl.length === 1 ? 'pessoa' : 'pessoas'}${isToday ? [on ? ` · <i class="dot on"></i>${on} online` : '', pz ? ` · <i class="dot pz"></i>${pz} em pausa` : '', offc ? ` · <i class="dot off"></i>${offc} offline` : '', soonc ? ` · ${soonc} ainda vão entrar` : ''].join('') : ''}</span></div><div class="list">${ppl.map(liveItem).join('')}</div></div>`;
+    }).join('');
+    let body = '';
+    if (!f || f === 'online') {
+      const arr = f === 'online' ? online.concat(paused) : work;
+      body += arr.length ? `<div class="section-title">${f === 'online' ? 'Online agora (e em pausa)' : 'Trabalhando'} por horário<span class="count">${arr.length}</span></div>${shiftBlocks(arr)}` : (f === 'online' ? `<div class="card" style="box-shadow:none;color:var(--muted);margin-top:12px">Ninguém online neste momento.</div>` : '');
+    }
+    if (f === 'work') body += `<div class="section-title">Trabalham ${isToday ? 'hoje' : 'neste dia'} por horário<span class="count">${work.length}</span></div>${shiftBlocks(work)}`;
+    if (!f || f === 'off') body += sec('De folga', off);
+    if (!f || f === 'vac') body += sec('Férias', vac);
+    if (!f) body += sec('Sem escala neste dia', other);
+    return head + `<div class="sumgrid ${isToday ? 'four' : ''}">${cards}</div>${f ? `<button class="clear-f" data-act="tfilter" data-v="">${ICONS.close} Mostrar todos</button>` : ''}${body}`;
   }
 
   // ---------------- pausas de almoço ----------------
@@ -662,7 +912,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.5 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.6 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -705,7 +955,15 @@
       case 'cal': { const [y, m] = ui.calMonth.split('-').map(Number); const d = new Date(y, m - 1 + Number(el.dataset.d), 1); ui.calMonth = E.iso(d).slice(0, 7); render(); break; }
       case 'tday': ui.todayDate = addISO(ui.todayDate || todayISO(), Number(el.dataset.d)); render(); break;
       case 'tteam': ui.todayTeam = id; render(); break;
+      case 'pznew': newPauseSheet(); break;
+      case 'pzstart': startPause(id); break;
+      case 'pzend': endPause(id); break;
+      case 'pzdel': { const pz = P(); const it = pz.items.find(i => i.id === id); if (it) { if (it.tpl) { it.status = 'skipped'; toast('Removida só hoje — para parar de repetir, use “Fixas”'); } else pz.items = pz.items.filter(i => i !== it); try { nativeAlarm() && (window.AndroidOCR.cancelAlarm(id + ':s'), window.AndroidOCR.cancelAlarm(id + ':e')); } catch (e) {} save(); render(); } break; }
+      case 'pzhist': historySheet(); break;
+      case 'pzfixed': fixedSheet(); break;
+      case 'pztdel': { const pz = P(); pz.templates = pz.templates.filter(t => t.id !== id); pz.items.filter(i => i.tpl === id && i.status === 'planned').forEach(i => { try { nativeAlarm() && (window.AndroidOCR.cancelAlarm(i.id + ':s'), window.AndroidOCR.cancelAlarm(i.id + ':e')); } catch (e) {} }); pz.items = pz.items.filter(i => !(i.tpl === id && i.status === 'planned')); save(); closeSheet(); render(); toast('Pausa fixa removida'); break; }
       case 'tmode2': ui.todayMode = el.dataset.v; render(); break;
+      case 'tfilter': ui.todayFilter = (ui.todayFilter === el.dataset.v || !el.dataset.v) ? null : el.dataset.v; render(); break;
       case 'tsel': ui.teamSel = id; render(); break;
       case 'person': personSheet(id); break;
       case 'cell': cellSheet(el.dataset.m, el.dataset.d); break;
@@ -986,7 +1244,7 @@
   }
 
   // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
-  const APP_VER = '2.5';
+  const APP_VER = '2.6';
   async function checkWebVersion() {
     if (window.AndroidOCR || location.protocol !== 'https:') return;
     try {
@@ -1033,10 +1291,11 @@
 
   setInterval(() => {
     const busy = imp || $('#sheet').classList.contains('show') || (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName));
-    if (!busy && document.visibilityState === 'visible' && tab === 'today' && ui.todayMode === 'pausas') { const v = $('#view'), y = v.scrollTop; render(); v.scrollTop = y; }
+    if (!busy && document.visibilityState === 'visible' && tab === 'today') { const v = $('#view'), y = v.scrollTop; render(); v.scrollTop = y; }
   }, 30000);
 
-  window.App = { onBack, receiveShared, _db: () => db, _set: d => { db = d; save(); render(); } };
+  setTimeout(() => { syncPauses(); checkAlarms(); }, 1200);
+  window.App = { onBack, onResume: () => { syncPauses(); checkAlarms(); if (!imp) render(); }, receiveShared, _db: () => db, _set: d => { db = d; save(); render(); } };
   applyTheme();
   render(true);
   Promise.resolve(restore()).then(() => pullRemote(false));
