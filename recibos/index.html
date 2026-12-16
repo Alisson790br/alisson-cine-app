@@ -215,12 +215,70 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .th .sg{margin-top:34px;border-top:1.5px solid #000;padding-top:4px;text-align:center;font-size:.85em}
 .th .sgimg{height:60px;margin:14px auto -24px;max-width:80%;filter:grayscale(1) contrast(2)}
 
+/* ======= ABERTURA ======= */
+#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#fff;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 0%,var(--sp1,#1593d6) 0%,var(--sp2,#063a5c) 60%,#021626 100%);
+  animation:spFail .4s 9s forwards;-webkit-user-select:none;user-select:none;cursor:pointer;touch-action:manipulation}
+@keyframes spFail{to{opacity:0;visibility:hidden;pointer-events:none}}
+#splash.out{opacity:0;transform:scale(1.04);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+#splash .ac{width:min(78vw,330px);filter:drop-shadow(0 14px 26px rgba(0,0,0,.35));margin-top:-8vh}
+#splash .flap{transform-origin:40px 86px;transform:rotate(0deg);transition:transform .55s cubic-bezier(.3,1.4,.5,1) .12s}
+#splash.on .flap{transform:rotate(14deg)}
+#splash .led{fill:#e0464c;transition:fill .15s}
+#splash.on .led{fill:#36e27c;filter:drop-shadow(0 0 5px #36e27c)}
+#splash .disp{opacity:0;transition:opacity .3s .2s}
+#splash.on .disp{opacity:1}
+#splash .ar{width:min(78vw,330px);height:120px;margin-top:-6px;position:relative}
+#splash .ar path{fill:none;stroke:rgba(190,235,255,.75);stroke-width:3;stroke-linecap:round;stroke-dasharray:160;stroke-dashoffset:160;opacity:0}
+#splash.on .ar path{animation:vento 1.5s ease-out forwards}
+#splash.on .ar path:nth-child(2){animation-delay:.12s}#splash.on .ar path:nth-child(3){animation-delay:.24s}#splash.on .ar path:nth-child(4){animation-delay:.36s}
+@keyframes vento{0%{stroke-dashoffset:160;opacity:0}20%{opacity:1}100%{stroke-dashoffset:-160;opacity:0}}
+#splash .flk{position:absolute;top:0;width:16px;height:16px;opacity:0}
+#splash.on .flk{animation:cai 1.9s ease-in forwards}
+@keyframes cai{0%{opacity:0;transform:translateY(0) rotate(0)}15%{opacity:.95}100%{opacity:0;transform:translateY(260px) rotate(200deg)}}
+#splash .brand{display:flex;flex-direction:column;align-items:center;margin-top:-30px}
+#splash .lgc{width:96px;height:96px;border-radius:24px;background:#fff;display:flex;align-items:center;justify-content:center;padding:9px;box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.08);opacity:0;transform:translateY(24px) scale(.6)}
+#splash .lgc img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px}
+#splash.on .lgc{animation:pop .7s cubic-bezier(.3,1.5,.5,1) .55s forwards}
+@keyframes pop{to{opacity:1;transform:none}}
+#splash .nm{margin-top:16px;font-size:21px;font-weight:800;letter-spacing:-.01em;text-align:center;padding:0 24px;opacity:0;transform:translateY(10px)}
+#splash .ap{margin-top:6px;font-size:12px;letter-spacing:.32em;font-weight:700;opacity:0;text-transform:uppercase;color:#bfe8ff}
+#splash.on .nm{animation:sobe .55s ease-out .95s forwards}
+#splash.on .ap{animation:sobe2 .55s ease-out 1.15s forwards}
+@keyframes sobe{to{opacity:1;transform:none}}@keyframes sobe2{to{opacity:.9}}
+#splash .tap{position:absolute;bottom:calc(9vh + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;transition:opacity .25s}
+#splash.on .tap{opacity:0}
+#splash .pw{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;animation:pulsa 1.6s infinite}
+#splash .pw svg{width:32px;height:32px}
+#splash .tap span{font-size:14px;font-weight:700;letter-spacing:.08em;opacity:.9}
+@keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}70%{box-shadow:0 0 0 20px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){#splash.on .flap{transform:none}#splash .ar,#splash .flk{display:none}#splash.on .lgc,#splash.on .nm,#splash.on .ap{animation:sobe .01s forwards}}
 #printArea{display:none}
 #renderArea{position:fixed;left:-10000px;top:0}
 @media print{@page{size:A4;margin:0}body{background:#fff}body>*:not(#printArea){display:none!important}#printArea{display:block!important}#printArea .rc{box-shadow:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-label="Abertura">
+  <svg width="0" height="0" style="position:absolute"><defs>
+    <g id="floco" stroke="#e6f7ff" stroke-width="1.8" stroke-linecap="round"><path d="M0-9V9M-7.8-4.5L7.8 4.5M-7.8 4.5L7.8-4.5M0-9l-2.5 2.5M0-9l2.5 2.5M0 9l-2.5-2.5M0 9l2.5-2.5"/></g>
+    <linearGradient id="spBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe7ee"/></linearGradient>
+  </defs></svg>
+  <svg class="ac" viewBox="0 0 320 110" aria-hidden="true">
+    <rect x="6" y="8" width="308" height="84" rx="20" fill="url(#spBody)"/>
+    <rect x="6" y="8" width="308" height="22" rx="20" fill="#fff" opacity=".7"/>
+    <rect x="28" y="70" width="264" height="8" rx="4" fill="#1d2a36" opacity=".85"/>
+    <g class="flap"><rect x="34" y="82" width="252" height="7" rx="3.5" fill="#c9d4de"/></g>
+    <g class="disp"><rect x="226" y="36" width="44" height="20" rx="5" fill="#0b2233"/><text x="248" y="51" text-anchor="middle" font-size="13" font-weight="700" fill="#7fe0ff" font-family="Inter,Arial,sans-serif">18°</text></g>
+    <circle class="led" cx="280" cy="46" r="3.4"/>
+  </svg>
+  <div class="ar" aria-hidden="true">
+    <svg viewBox="0 0 320 120" width="100%" height="100%"><path d="M60 6 C 50 40, 80 60, 60 110"/><path d="M120 6 C 110 45, 140 65, 118 112"/><path d="M190 6 C 180 45, 210 65, 188 112"/><path d="M255 6 C 245 40, 275 60, 252 110"/></svg>
+    <svg class="flk" style="left:18%;animation-delay:0.45s" viewBox="-10 -10 20 20"><use href="#floco"/></svg><svg class="flk" style="left:34%;animation-delay:0.7s" viewBox="-10 -10 20 20"><use href="#floco"/></svg><svg class="flk" style="left:50%;animation-delay:0.5s" viewBox="-10 -10 20 20"><use href="#floco"/></svg><svg class="flk" style="left:63%;animation-delay:0.85s" viewBox="-10 -10 20 20"><use href="#floco"/></svg><svg class="flk" style="left:78%;animation-delay:0.6s" viewBox="-10 -10 20 20"><use href="#floco"/></svg><svg class="flk" style="left:26%;animation-delay:1.0s" viewBox="-10 -10 20 20"><use href="#floco"/></svg><svg class="flk" style="left:70%;animation-delay:1.1s" viewBox="-10 -10 20 20"><use href="#floco"/></svg><svg class="flk" style="left:44%;animation-delay:1.2s" viewBox="-10 -10 20 20"><use href="#floco"/></svg>
+  </div>
+  <div class="brand"><div class="lgc" id="spLogo"></div><div class="nm" id="spNome"></div><div class="ap">Dell Notas</div></div>
+  <div class="tap" id="spTap"><div class="pw"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1011.2 0"/></svg></div><span>TOQUE PARA LIGAR</span></div>
+</div>
 <header class="top">
   <div style="flex:1;min-width:0"><h1 id="hdTitle">Recibos</h1><div class="sub" id="hdSub"></div></div>
   <button class="plus" id="hdPlus">+ Novo</button>
@@ -423,6 +481,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 
   <div class="card">
     <h2>Aparência</h2>
+    <label style="margin-top:0">Abertura do app</label>
+    <div class="seg" id="abert" style="margin-bottom:12px"><button data-a="som">Com som</button><button data-a="anim">Sem som</button><button data-a="off">Desligada</button></div>
+    <div class="small" style="margin:-6px 0 12px">“Com som” pede um toque para ligar (o iPhone só libera som depois de um toque). No modo silencioso o som não toca.</div>
+    <label>Tema</label>
     <div class="seg" id="tema"><button data-t="auto">Automático</button><button data-t="light">Claro</button><button data-t="dark">Escuro</button></div>
   </div>
 
@@ -789,7 +851,7 @@ const EMP_BASE={proxOrc:1,taxaDesloc:0,validadeOrc:7,nome:"",resp:"",tel:"",doc:
 const EMP_PADRAO={
   jadiel:{...EMP_BASE,id:"jadiel",nome:"DELL Refrigeração e Climatização",resp:"Jadiel Alcântara",tel:"(82) 99340-1090 (WhatsApp)",end:"Conjunto Lucila Toledo, Rua Um, Quadra B, nº 3",email:"jadiel.f.alcantara@hotmail.com",seg:"Refrigeração",prox:214,logo:DEFAULT_LOGO,cor:"#0b7fc1"},
   joab:{...EMP_BASE,id:"joab",nome:"JOAB Refrigeração",resp:"Joab Alcântara",tel:"(82) 98869-0472",end:"Av. Belmiro Amorim, 28",insta:"@joab_refrigacao",seg:"Manutenção geral de lavadoras, geladeiras e ar-condicionado",prox:215,logo:JOAB_LOGO,logoEscuro:true,cor:"#4b4fd1"}};
-const APP_PADRAO={tema:"auto",autoCat:true,camposUsados:[],ultBackup:""};
+const APP_PADRAO={abertura:"som",tema:"auto",autoCat:true,camposUsados:[],ultBackup:""};
 /* S = armazenamento real (todas as empresas). DB = visão da empresa ativa. */
 let S={v:3,ativa:"jadiel",empresas:[{...EMP_PADRAO.jadiel},{...EMP_PADRAO.joab}],app:{...APP_PADRAO},recibos:[],orcs:[],clientes:[],produtos:[]};
 let storageOK=true;
@@ -1463,7 +1525,7 @@ function renderRel(){
 const CF=[["cNome","nome"],["cResp","resp"],["cTel","tel"],["cDoc","doc"],["cEnd","end"],["cEmail","email"],["cInsta","insta"],["cSeg","seg"],["cPix","pix"],["cGarServ","garServ"],["cGarPeca","garPeca"],["cRodape","rodape"]];
 const VAZIO="data:image/gif;base64,R0lGODlhAQABAAAAACw=";
 function fillCfg(){const c=DB.cfg;CF.forEach(([i,k])=>$("#"+i).value=c[k]||"");$("#cProx").value=proxNumero("rec");$("#cProxOrc").value=proxNumero("orc");$("#cTaxa").value=fmtIn(c.taxaDesloc);$("#cValid").value=c.validadeOrc||7;$("#cCor").value=c.cor||"#0b7fc1";$("#cUseSig").checked=!!c.useSig;
-  $("#cLogoPrev").src=c.logo||VAZIO;$("#cfgAtiva").textContent=c.nome;$("#bkInfo").textContent=DB.app.ultBackup?"Último backup: "+fmtDH(DB.app.ultBackup):"Nenhum backup feito ainda.";aplicaTema();sigLoad()}
+  $("#cLogoPrev").src=c.logo||VAZIO;$("#cfgAtiva").textContent=c.nome;$("#bkInfo").textContent=DB.app.ultBackup?"Último backup: "+fmtDH(DB.app.ultBackup):"Nenhum backup feito ainda.";aplicaTema();$$("#abert button").forEach(x=>x.classList.toggle("on",x.dataset.a===(DB.app.abertura||"som")));sigLoad()}
 $("#cfgSave").onclick=()=>{const c=DB.cfg;CF.forEach(([i,k])=>c[k]=$("#"+i).value.trim());
   const p=parseInt($("#cProx").value),max=DB.recibos.reduce((m,r)=>Math.max(m,parseInt(r.num)||0),0);
   if(p&&p<=max){toast(`O próximo nº precisa ser maior que ${max} (último usado)`);$("#cProx").value=max+1;return}
@@ -1704,9 +1766,45 @@ function abrirViewer(){
   $("#vwPdf").onclick=()=>gerar(r,"a4",cfg);
 }
 
+/* ===== abertura ===== */
+let audioCtx=null;
+function somAC(){ /* bipe do ar recebendo o controle + vento gelado; tudo sintetizado (funciona sem internet) */
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    audioCtx=audioCtx||new AC();const C=audioCtx;if(C.state==="suspended")C.resume();const t0=C.currentTime+0.02;
+    const bip=(t,f,d)=>{const o=C.createOscillator(),g=C.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.16,t+0.008);g.gain.setValueAtTime(0.16,t+d-0.02);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(C.destination);o.start(t);o.stop(t+d+0.02)};
+    bip(t0,2900,0.085);bip(t0+0.13,2900,0.16);
+    const dur=2.4,n=Math.floor(C.sampleRate*dur),buf=C.createBuffer(1,n,C.sampleRate),d=buf.getChannelData(0);
+    let b=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;b=0.97*b+0.03*w;d[i]=b*3.2+w*0.12} /* ruído "rosado": ar soprando */
+    const src=C.createBufferSource();src.buffer=buf;
+    const lp=C.createBiquadFilter();lp.type="lowpass";lp.Q.value=0.8;
+    const ts=t0+0.32;lp.frequency.setValueAtTime(300,ts);lp.frequency.exponentialRampToValueAtTime(2200,ts+0.7);lp.frequency.exponentialRampToValueAtTime(900,ts+dur-0.2);
+    const g=C.createGain();g.gain.setValueAtTime(0.0001,ts);g.gain.exponentialRampToValueAtTime(0.5,ts+0.55);g.gain.setValueAtTime(0.5,ts+1.1);g.gain.exponentialRampToValueAtTime(0.0001,ts+dur-0.1);
+    src.connect(lp).connect(g).connect(C.destination);src.start(ts);src.stop(ts+dur);
+    const h=C.createOscillator(),hg=C.createGain();h.type="triangle";h.frequency.value=98;hg.gain.setValueAtTime(0.0001,ts);hg.gain.exponentialRampToValueAtTime(0.035,ts+0.4);hg.gain.exponentialRampToValueAtTime(0.0001,ts+2);
+    h.connect(hg).connect(C.destination);h.start(ts);h.stop(ts+2.1);
+  }catch(_){}
+}
+function abertura(){
+  const sp=$("#splash");if(!sp)return;
+  const modo=DB.app.abertura||"som";
+  if(modo==="off"){sp.remove();return}
+  const c=DB.cfg,[a,a2]=corTons(c.cor);sp.style.setProperty("--sp1",a);sp.style.setProperty("--sp2",a2);
+  $("#spLogo").innerHTML=c.logo?`<img src="${c.logo}" alt="">`:`<b style="color:${a2};font-size:30px">${esc((c.nome||"?")[0])}</b>`;
+  $("#spNome").textContent=c.nome||"";
+  let ligado=false,fim=null;
+  const sair=()=>{if(!sp.isConnected)return;sp.classList.add("out");setTimeout(()=>sp.remove(),480)};
+  const ligar=som=>{if(ligado){clearTimeout(fim);sair();return} /* segundo toque pula */
+    ligado=true;if(som)somAC();sp.classList.add("on");fim=setTimeout(sair,2700)};
+  sp.style.animation="none"; /* o JS está rodando: a trava de segurança do CSS não é mais necessária */
+  if(modo==="anim"){$("#spTap").remove();setTimeout(()=>ligar(false),250);sp.addEventListener("click",()=>{clearTimeout(fim);sair()});return}
+  sp.addEventListener("click",()=>ligar(true));
+}
+$$("#abert button").forEach(b=>b.onclick=()=>{DB.app.abertura=b.dataset.a;save();$$("#abert button").forEach(x=>x.classList.toggle("on",x===b));
+  toast(b.dataset.a==="off"?"Abertura desligada":b.dataset.a==="anim"?"Abertura sem som":"Abertura com som — toque para ligar")});
+
 /* ===== início ===== */
 load();aplicaTema();
-if(/^#ver=/.test(location.hash))abrirViewer();else{aplicaEmpresa();renderList();show("vList");setTimeout(limpaFotos,3000)}
+if(/^#ver=/.test(location.hash)){$("#splash")&&$("#splash").remove();abrirViewer()}else{aplicaEmpresa();renderList();show("vList");abertura();setTimeout(limpaFotos,3000)}
 if("serviceWorker"in navigator&&location.protocol==="https:"&&!/claude(usercontent)?\.(ai|com)$/.test(location.hostname)){
   fetch("sw.js",{method:"HEAD"}).then(r=>{if(r.ok)navigator.serviceWorker.register("sw.js")}).catch(()=>{})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
