@@ -657,8 +657,13 @@
     return `<div class="top"><div><h1>${title || 'Quem é você?'}</h1><div class="sub">Toque no seu nome para fixar a sua escala</div></div></div>${groups}`;
   }
 
+  // iPhone sem a chave: não recebe a escala publicada — avisa e oferece a correção em um toque
+  function keyBanner() {
+    if (window.AndroidOCR || canRead() || !CFG.publicKey) return '';
+    return `<div class="notice" style="margin-bottom:12px">${ICONS.alert}<div><b>Este aparelho não está recebendo a escala publicada.</b> Os horários e regras daqui podem estar desatualizados. Toque em <b>Restaurar backup</b> e escolha o arquivo “EscalaFapp-backup…json”.<div style="margin-top:8px"><button class="btn small" data-act="restore">Restaurar backup</button></div></div></div>`;
+  }
   function viewMe() {
-    if (!db.teams.length) return emptyState();
+    if (!db.teams.length) return keyBanner() + emptyState();
     const me = findMe();
     if (!me) return chooseMeBlock();
     const { team, m } = me;
@@ -686,7 +691,7 @@
       week.push(`<div class="day ${d === today ? 'today' : ''}"><div class="wd">${WD[dd.getDay()]}</div><div class="dn">${dd.getDate()}</div>${chip(m.days[d] || '')}</div>`);
     }
     if (!ui.calMonth) ui.calMonth = today.slice(0, 7);
-    return `
+    return keyBanner() + `
       <div class="hero st-${i.cls === 'X' ? 'NONE' : i.cls}">
         <div class="who">${avatar(m.name, 'avatar')}<div><div style="font-size:15px">Olá, ${esc(first)}</div><div style="font-size:12px;opacity:.8">${esc(team.name)}${m.group ? ' · Grupo ' + esc(m.group) : ''}</div></div></div>
         <div class="date">Hoje · ${fmtLong(today)}</div>
@@ -744,7 +749,7 @@
       <div class="seg wide"><button class="${mode === 'escala' ? 'on' : ''}" data-act="tmode2" data-v="escala">Escala do dia</button><button class="${mode === 'pausas' ? 'on' : ''}" data-act="tmode2" data-v="pausas">Pausas${rel === 0 ? pauseBadge(work) : ''}</button></div>
       <div class="date-nav"><button data-act="tday" data-d="-1">${ICONS.left}</button><div class="mid"><b>${fmtLong(d)}</b><span>${relTxt}</span></div><button data-act="tday" data-d="1">${ICONS.right}</button></div>
       <div class="chips"><button class="pill ${ui.todayTeam === 'all' ? 'on' : ''}" data-act="tteam" data-id="all">Todas</button>${db.teams.map(t => `<button class="pill ${ui.todayTeam === t.id ? 'on' : ''}" data-act="tteam" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
-    if (mode === 'pausas') return head + viewPauses(work, rel === 0, meId);
+    if (mode === 'pausas') return keyBanner() + head + viewPauses(work, rel === 0, meId);
     // ----- status em tempo real (só hoje): online / em pausa / ainda vai entrar / offline -----
     const isToday = rel === 0, n = nowMin();
     const live = p => {
@@ -791,7 +796,7 @@
     if (!f || f === 'off') body += sec('De folga', off);
     if (!f || f === 'vac') body += sec('Férias', vac);
     if (!f) body += sec('Sem escala neste dia', other);
-    return head + `<div class="sumgrid ${isToday ? 'four' : ''}">${cards}</div>${f ? `<button class="clear-f" data-act="tfilter" data-v="">${ICONS.close} Mostrar todos</button>` : ''}${body}`;
+    return keyBanner() + head + `<div class="sumgrid ${isToday ? 'four' : ''}">${cards}</div>${f ? `<button class="clear-f" data-act="tfilter" data-v="">${ICONS.close} Mostrar todos</button>` : ''}${body}`;
   }
 
   // ---------------- pausas de almoço ----------------
@@ -929,6 +934,7 @@
         <button class="item" data-act="restore"><div class="ic">${ICONS.users}</div><div class="tx"><b>Restaurar backup</b><span>Recupera as equipes de um arquivo de backup</span></div>${ICONS.right}</button>
         <button class="item" data-act="wipe"><div class="ic" style="background:#fee2e2;color:#ef4444">${ICONS.trash}</div><div class="tx"><b>Apagar todos os dados</b><span>Remove equipes e nome fixado</span></div></button>
       </div>
+      ${keyBanner()}
       <div class="section-title">Regras da escala</div>
       <div class="card settings"><button class="item" data-act="wkrule"><div class="ic">${ICONS.clock}</div><div class="tx"><b>Horário do fim de semana</b><span>${weekendHours() ? 'Sábado e domingo: ' + esc(weekendHours()) + ' para todos' : 'Igual ao horário de cada pessoa'}</span></div>${ICONS.right}</button></div>
       <div class="section-title">Sincronização</div>
@@ -936,7 +942,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.7 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.8 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -1269,7 +1275,7 @@
   }
 
   // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
-  const APP_VER = '2.7';
+  const APP_VER = '2.8';
   async function checkWebVersion() {
     if (window.AndroidOCR || location.protocol !== 'https:') return;
     try {
