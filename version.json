@@ -1,6 +1,6 @@
 {
-  "versionCode": 142,
-  "versionName": "1.42",
+  "versionCode": 174,
+  "versionName": "1.43",
   "url": "https://raw.githubusercontent.com/Alisson790br/alisson-cine-app/main/AlissonCine.apk",
-  "notes": "Novo: Links de vídeo em Ajustes — cole o link de um vídeo (mp4, mkv, m3u8) e ele entra na biblioteca com nome e capa."
+  "notes": "Novo: Telegram — sincronize um canal seu (Ajustes → Telegram) ou cole o link t.me de um vídeo. Precisa da Ponte do Telegram aberta no PC."
 }
