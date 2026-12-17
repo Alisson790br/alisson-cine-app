@@ -65,15 +65,60 @@
     if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Backup EscalaFapp' }).catch(() => {}); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  async function applyBackupData(d) {
+    const keep = db.sync;
+    db = d;
+    db.sync = Object.assign({}, d.sync || {}, keep ? { token: keep.token } : {});
+    if (keep && keep.privateKey && !db.sync.privateKey) db.sync.privateKey = keep.privateKey;
+    save(); applyTheme(); go('me'); toast('Backup restaurado — buscando a escala publicada…');
+    await pullRemote(false);   // se houver escala mais nova publicada, ela vale
+    findMe(); render();
+  }
   function importBackup() {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
-    inp.onchange = async () => {
-      const f = inp.files[0]; if (!f) return;
-      const d = parseDb(await f.text());
-      if (!d) { toast('Arquivo de backup inválido'); return; }
-      const keep = db.sync; db = d; db.sync = Object.assign({}, d.sync || {}, keep ? { token: keep.token } : {}); if (keep && keep.privateKey && !db.sync.privateKey) db.sync.privateKey = keep.privateKey; save(); applyTheme(); go('me'); toast('Backup restaurado'); schedulePublish();
-    };
+    // iPhone: o campo precisa estar na página, senão o Safari não avisa que o arquivo foi escolhido
+    const inp = document.createElement('input'); inp.type = 'file';
+    inp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(inp);
+    const done = () => setTimeout(() => inp.remove(), 1000);
+    inp.addEventListener('change', async () => {
+      try {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const d = parseDb((await f.text()).replace(/^\uFEFF/, ''));
+        if (!d) { toast('Esse arquivo não é um backup do EscalaFapp'); return; }
+        await applyBackupData(d);
+      } catch (e) { toast('Não consegui ler o arquivo — tente “Colar chave”'); }
+      finally { done(); }
+    });
+    inp.addEventListener('cancel', done);
     inp.click();
+  }
+  // alternativa sem arquivo: colar a chave (texto) enviada pelo Alisson
+  async function pasteKey() {
+    let txt = '';
+    try { txt = await navigator.clipboard.readText(); } catch (e) {}
+    if (!txt) { keySheet(); return; }
+    applyKeyText(txt);
+  }
+  function keySheet() {
+    openSheet(`<h3>Colar chave</h3><div class="muted">Cole aqui o texto que começa com <b>EFKEY:</b></div>
+      <label class="field"><textarea id="ks-t" rows="5" style="width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:12px;font:inherit;font-size:12px"></textarea></label>
+      <div class="row-actions"><button class="btn" id="ks-ok">Usar esta chave</button></div>`, r => { $('#ks-ok', r).onclick = () => { closeSheet(); applyKeyText($('#ks-t', r).value); }; });
+  }
+  async function applyKeyText(txt) {
+    txt = String(txt || '').trim();
+    try {
+      let obj = null;
+      const m = txt.match(/EFKEY:([A-Za-z0-9+/=\s]+)/);
+      if (m) obj = JSON.parse(atob(m[1].replace(/\s/g, '')));
+      else obj = JSON.parse(txt);
+      if (obj && obj.teams) { await applyBackupData(obj); return; }           // colou um backup inteiro
+      if (!obj || !obj.d || !obj.n) throw new Error('x');
+      db.sync = db.sync || {};
+      db.sync.privateKey = Object.assign({ kty: 'RSA' }, obj);
+      db.sync.lastApplied = 0;  // aceita a escala publicada
+      save(); toast('Chave salva — buscando a escala publicada…');
+      await pullRemote(true); findMe(); render();
+    } catch (e) { toast('Isso não parece a chave do EscalaFapp — copie o texto inteiro que começa com EFKEY:'); }
   }
 
   db = load();
@@ -660,7 +705,7 @@
   // iPhone sem a chave: não recebe a escala publicada — avisa e oferece a correção em um toque
   function keyBanner() {
     if (window.AndroidOCR || canRead() || !CFG.publicKey) return '';
-    return `<div class="notice" style="margin-bottom:12px">${ICONS.alert}<div><b>Este aparelho não está recebendo a escala publicada.</b> Os horários e regras daqui podem estar desatualizados. Toque em <b>Restaurar backup</b> e escolha o arquivo “EscalaFapp-backup…json”.<div style="margin-top:8px"><button class="btn small" data-act="restore">Restaurar backup</button></div></div></div>`;
+    return `<div class="notice" style="margin-bottom:12px">${ICONS.alert}<div><b>Este aparelho não está recebendo a escala publicada.</b> Os horários e regras daqui podem estar desatualizados. Use <b>Colar chave</b> (texto enviado pelo Alisson) ou <b>Restaurar backup</b> (arquivo “EscalaFapp-backup…json”).<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="pastekey">Colar chave</button><button class="btn small ghost" data-act="restore">Restaurar backup</button></div></div></div>`;
   }
   function viewMe() {
     if (!db.teams.length) return keyBanner() + emptyState();
@@ -942,7 +987,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.8 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v2.9 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -1003,6 +1048,7 @@
       case 'theme': db.theme = el.dataset.v; save(); applyTheme(); render(); break;
       case 'backup': exportBackup(); break;
       case 'restore': importBackup(); break;
+      case 'pastekey': pasteKey(); break;
       case 'wipe': confirmSheet('Apagar tudo?', 'Equipes e nome fixado serão removidos só deste celular (a escala publicada não é apagada).', 'Apagar', () => { const sy = db.sync; db = Object.assign(EMPTY(), { theme: db.theme, sync: sy ? { token: sy.token, privateKey: sy.privateKey, lastApplied: Date.now() } : undefined }); save(); go('me'); }); break;
       case 'pub': publishRemote(true); break;
       case 'pull': pullRemote(true); break;
@@ -1275,7 +1321,7 @@
   }
 
   // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
-  const APP_VER = '2.8';
+  const APP_VER = '2.9';
   async function checkWebVersion() {
     if (window.AndroidOCR || location.protocol !== 'https:') return;
     try {
