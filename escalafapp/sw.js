@@ -1,7 +1,7 @@
 /* Service worker: deixa o app funcionando offline (iPhone/navegador). */
-const CACHE = 'escalafapp-v10';
+const CACHE = 'escalafapp-v11';
 const CORE = [
-  './', './index.html', './css/app.css', './js/app.js', './js/engine.js', './js/ocr.js', './js/config.js',
+  './', './index.html', './convite.html', './css/app.css', './js/app.js', './js/engine.js', './js/ocr.js', './js/config.js',
   './vendor/tesseract.min.js', './vendor/worker.min.js',
   './vendor/core/tesseract-core-simd-lstm.wasm.js', './vendor/core/tesseract-core-lstm.wasm.js',
   './lang/por.traineddata', './lang/eng.traineddata',

@@ -177,7 +177,7 @@
   }
 
   // ---- convite (iPhone de quem só recebe): link .../escalafapp/#c=CODIGO ----
-  const inviteCode = () => { const m = location.hash.match(/[#&]c=([A-Za-z0-9_-]{16,})/); return m ? m[1] : null; };
+  const inviteCode = () => { const m = (location.search + location.hash).match(/[?#&]c=([A-Za-z0-9_-]{16,})/); return m ? m[1] : null; };
   async function handleInvite() {
     const code = inviteCode(); if (!code) return false;
     // sem manifest: ao "Adicionar à Tela de Início", o iPhone guarda ESTE link (com o código)
@@ -724,6 +724,7 @@
   // iPhone sem a chave: não recebe a escala publicada — avisa e oferece a correção em um toque
   function keyBanner() {
     if (window.AndroidOCR || canRead() || !CFG.publicKey) return '';
+    if (!(db.sync && db.sync.token)) return `<div class="notice" style="margin-bottom:12px">${ICONS.alert}<div><b>Este app ainda não está recebendo a escala.</b> Apague este ícone, abra no Safari o <b>link de convite</b> que você recebeu e toque em Compartilhar → <b>Adicionar à Tela de Início</b> a partir dele.<div style="margin-top:8px"><button class="btn small ghost" data-act="pastekey">Tenho uma chave</button></div></div></div>`;
     return `<div class="notice" style="margin-bottom:12px">${ICONS.alert}<div><b>Este aparelho não está recebendo a escala publicada.</b> Os horários e regras daqui podem estar desatualizados. Use <b>Colar chave</b> (texto enviado pelo Alisson) ou <b>Restaurar backup</b> (arquivo “EscalaFapp-backup…json”).<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="pastekey">Colar chave</button><button class="btn small ghost" data-act="restore">Restaurar backup</button></div></div></div>`;
   }
   function viewMe() {
@@ -1006,7 +1007,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v3.0 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v3.1 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -1340,7 +1341,7 @@
   }
 
   // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
-  const APP_VER = '3.0';
+  const APP_VER = '3.1';
   async function checkWebVersion() {
     if (window.AndroidOCR || location.protocol !== 'https:') return;
     try {
