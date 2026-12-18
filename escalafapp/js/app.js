@@ -176,6 +176,25 @@
     return await r2.text();
   }
 
+  // ---- convite (iPhone de quem só recebe): link .../escalafapp/#c=CODIGO ----
+  const inviteCode = () => { const m = location.hash.match(/[#&]c=([A-Za-z0-9_-]{16,})/); return m ? m[1] : null; };
+  async function handleInvite() {
+    const code = inviteCode(); if (!code) return false;
+    // sem manifest: ao "Adicionar à Tela de Início", o iPhone guarda ESTE link (com o código)
+    document.querySelectorAll('link[rel="manifest"]').forEach(l => l.remove());
+    if (privKey()) return true;
+    try {
+      const env = await (await fetch('data/k.enc.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      const b64 = code.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - code.length % 4) % 4);
+      const raw = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+      const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', raw), 'AES-GCM', false, ['decrypt']);
+      const jwk = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv) }, key, b64d(env.data))));
+      db.sync = db.sync || {}; db.sync.privateKey = jwk; db.sync.lastApplied = 0; db.sync.invited = true;
+      save(); toast('Convite aceito — recebendo a escala…');
+      return true;
+    } catch (e) { toast('Link de convite inválido ou incompleto — peça o link de novo'); return false; }
+  }
+
   let pulling = false;
   async function pullRemote(manual) {
     if (!canRead() || pulling) return;
@@ -987,7 +1006,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v2.9 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v3.0 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -1321,7 +1340,7 @@
   }
 
   // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
-  const APP_VER = '2.9';
+  const APP_VER = '3.0';
   async function checkWebVersion() {
     if (window.AndroidOCR || location.protocol !== 'https:') return;
     try {
@@ -1344,7 +1363,7 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.AndroidOCR) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (isIOS && !standalone && !window.AndroidOCR) setTimeout(() => {
     try { if (sessionStorage.getItem('iosTip')) return; sessionStorage.setItem('iosTip', '1'); } catch (e) {}
-    openSheet(`<h3>Instale no iPhone</h3><div class="muted">Para usar como app, em tela cheia e offline:</div>
+    openSheet(`<h3>Instale no iPhone</h3><div class="muted">${inviteCode() ? 'Para receber a escala sempre atualizada, instale a partir <b>deste link</b>:' : 'Para usar como app, em tela cheia e offline:'}</div>
       <div class="steps" style="margin-top:6px"><div><i>1</i>Toque em Compartilhar (quadrado com seta ↑) na barra do Safari</div><div><i>2</i>Escolha “Adicionar à Tela de Início”</div><div><i>3</i>Abra o app “EscalaFapp” pelo ícone</div></div>
       <div class="row-actions" style="margin-top:14px"><button class="btn block" id="ios-ok">Entendi</button></div>`, r => { $('#ios-ok', r).onclick = closeSheet; });
   }, 1200);
@@ -1375,7 +1394,7 @@
   window.App = { onBack, onResume: () => { syncPauses(); checkAlarms(); if (!imp) render(); }, receiveShared, _db: () => db, _set: d => { db = d; save(); render(); } };
   applyTheme();
   render(true);
-  Promise.resolve(restore()).then(() => pullRemote(false));
+  Promise.resolve(restore()).then(handleInvite).then(() => pullRemote(false)).then(() => { if (inviteCode() && !db.me && db.teams.length && tab === 'me') render(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (syncCfg().lastCheck || 0) > 60000) pullRemote(false); });
   setInterval(() => { if (document.visibilityState === 'visible') pullRemote(false); }, 10 * 60000);
 })();
