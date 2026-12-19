@@ -75,7 +75,7 @@
 <div class="wrap">
   <header>
     <h1>Alisson <span>Saver</span></h1>
-    <span style="margin-left:auto;margin-right:10px;color:var(--mut);font-size:12px">versão 5</span><button class="iconbtn" id="cfgBtn" aria-label="Configurações">⚙︎</button>
+    <span style="margin-left:auto;margin-right:10px;color:var(--mut);font-size:12px">versão 6</span><button class="iconbtn" id="cfgBtn" aria-label="Configurações">⚙︎</button>
   </header>
 
   <div class="card">
@@ -276,17 +276,17 @@
   }
 
   // ---------- X (Twitter) ----------
+  let workerOld = false; // Worker v1 (sem rota do X): usa o modo direto para o X
   async function fetchX(link){
     let res;
-    if(WORKER){
-      try { res = await getJson(`${WORKER}/x?url=${encodeURIComponent(link)}`); }
-      catch { throw new Error('Não consegui falar com o Worker. Confira a URL em ⚙︎ e sua internet.'); }
-      if(res.status === 404 && !(res.j && 'ok' in res.j)) throw new Error(OLD_WORKER);
-      if(!res.j || !res.j.ok) throw new Error(xError(res.j && res.j.msg));
-      return normX(res.j.source, res.j.data);
+    if(WORKER && !workerOld){
+      try { res = await getJson(`${WORKER}/x?url=${encodeURIComponent(link)}`); } catch { res = null; }
+      if(res && res.status === 404 && !(res.j && 'ok' in res.j)) workerOld = true;      // Worker antigo: segue sem ele
+      else if(res && res.j && res.j.ok) return normX(res.j.source, res.j.data);
+      else if(res && res.j && res.j.ok === false && /PRIVATE|NOT_FOUND|NO_ID/i.test(res.j.msg||'')) throw new Error(xError(res.j.msg));
+      // qualquer outra falha do Worker: tenta o modo direto abaixo
     }
-    // modo direto (sem Worker)
-    if(/\/\/t\.co\//i.test(link)) throw new Error('Links curtos t.co precisam do Worker. Abra o post no X e use Compartilhar > Copiar link.');
+    if(/\/\/t\.co\//i.test(link)) throw new Error('Links curtos t.co não funcionam aqui. Abra o post no X e use Compartilhar > Copiar link.');
     const id = xStatusId(link);
     if(!id) throw new Error('Esse link do X não é de um post. Abra o post e use Compartilhar > Copiar link.');
     try {
@@ -298,7 +298,7 @@
       res = await getJson(`https://api.vxtwitter.com/Twitter/status/${id}`);
       if(res.j && Array.isArray(res.j.media_extended)) return normX('vx', res.j);
     } catch {}
-    throw new Error('Não consegui buscar o post do X sem o Worker. Configure o Worker em ⚙︎ (o navegador costuma bloquear essa busca).');
+    throw new Error('Não consegui buscar o post do X agora. Verifique a internet e tente de novo em alguns segundos.');
   }
   function xError(msg){
     const m = (msg || '').toUpperCase();
@@ -447,50 +447,60 @@
   }
 
   // ---------- download ----------
+  async function fetchBlob(src, mime){
+    // sem 'Referer': o X e o TikTok recusam downloads que dizem vir de outro site
+    const r = await fetch(src, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' });
+    if(!r.ok){
+      let msg = ''; try { msg = (await r.json()).msg || ''; } catch {}
+      const e = new Error('HTTP ' + r.status + (msg ? ' — ' + msg : ''));
+      e.oldWorker = r.status === 403 && /domínio/i.test(msg);
+      throw e;
+    }
+    const total = +r.headers.get('content-length') || 0;
+    if(r.body && r.body.getReader){
+      const reader = r.body.getReader(); const chunks = []; let got = 0;
+      for(;;){
+        const { done, value } = await reader.read();
+        if(done) break;
+        chunks.push(value); got += value.length;
+        progress(total ? got/total*100 : null, total ? `${fmtMB(got)} de ${fmtMB(total)}` : `${fmtMB(got)} baixados`);
+      }
+      return new Blob(chunks, { type: r.headers.get('content-type') || mime });
+    }
+    return await r.blob();
+  }
+
   async function downloadFile(fileUrl, base, mime, kind){
     if(busy) return;
     if(!fileUrl){ showMsg('Link do arquivo não encontrado.'); return; }
     clearMsg(); readyFile = null; $('saveBtn').classList.add('hidden'); $('fallback').classList.add('hidden');
-    const src = WORKER ? `${WORKER}/file?u=${encodeURIComponent(fileUrl)}&name=${encodeURIComponent(base + extFor(mime, kind))}` : fileUrl;
+    const isX = /twimg\.com/i.test(fileUrl);
+    // ordem: Worker (se houver e servir para esse site) -> download direto -> Atalho
+    const srcs = [];
+    if(WORKER && !(isX && workerOld)) srcs.push(`${WORKER}/file?u=${encodeURIComponent(fileUrl)}&name=${encodeURIComponent(base + extFor(mime, kind))}`);
+    srcs.push(fileUrl);
 
     busy = true; setActionsDisabled(true);
-    progress(null, 'Baixando...');
+    let lastErr = null;
     try{
-      // sem 'Referer': o X e o TikTok recusam downloads que dizem vir de outro site
-      const r = await fetch(src, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' });
-      if(!r.ok){
-        let msg = ''; try { msg = (await r.json()).msg || ''; } catch {}
-        if(WORKER && r.status === 403 && /domínio/i.test(msg)){ const e = new Error(OLD_WORKER); e.final = true; throw e; }
-        throw new Error('HTTP ' + r.status + (msg ? ' — ' + msg : ''));
-      }
-      const total = +r.headers.get('content-length') || 0;
-      let blob;
-      if(r.body && r.body.getReader){
-        const reader = r.body.getReader(); const chunks = []; let got = 0;
-        for(;;){
-          const { done, value } = await reader.read();
-          if(done) break;
-          chunks.push(value); got += value.length;
-          progress(total ? got/total*100 : null, total ? `${fmtMB(got)} de ${fmtMB(total)}` : `${fmtMB(got)} baixados`);
+      for(const src of srcs){
+        progress(null, 'Baixando...');
+        try{
+          const blob = await fetchBlob(src, mime);
+          if(blob.size < 512) throw new Error('arquivo vazio');
+          const type = (blob.type && !/octet-stream|text\//.test(blob.type)) ? blob.type : mime;
+          readyFile = new File([blob], base + extFor(type, kind), { type });
+          progressDone(`Pronto: ${fmtMB(blob.size)}. Toque abaixo para salvar.`);
+          $('saveBtn').textContent = kind === 'audio' ? 'Salvar áudio (em Arquivos)' : 'Salvar na galeria / Arquivos';
+          $('saveBtn').classList.remove('hidden');
+          return;
+        }catch(e){
+          lastErr = e;
+          if(e.oldWorker) workerOld = true;
         }
-        blob = new Blob(chunks, { type: r.headers.get('content-type') || mime });
-      } else {
-        blob = await r.blob();
       }
-      if(blob.size < 512) throw new Error('arquivo vazio');
-      let type = (blob.type && !/octet-stream|text\//.test(blob.type)) ? blob.type : mime;
-      readyFile = new File([blob], base + extFor(type, kind), { type });
-      progressDone(`Pronto: ${fmtMB(blob.size)}. Toque abaixo para salvar.`);
-      $('saveBtn').textContent = kind === 'audio' ? 'Salvar áudio (em Arquivos)' : 'Salvar na galeria / Arquivos';
-      $('saveBtn').classList.remove('hidden');
-    }catch(e){
       progressDone('');
-      if(e.final){ showMsg(e.message); }
-      else if(!WORKER){
-        showFallback(fileUrl, kind, e && e.message);
-      } else {
-        showMsg('Falha ao baixar (' + e.message + '). O link pode ter expirado: busque de novo.');
-      }
+      showFallback(fileUrl, kind, lastErr && lastErr.message);
     }finally{ busy = false; setActionsDisabled(false); }
   }
 
