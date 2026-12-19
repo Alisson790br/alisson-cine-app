@@ -75,7 +75,7 @@
 <div class="wrap">
   <header>
     <h1>Alisson <span>Saver</span></h1>
-    <span style="margin-left:auto;margin-right:10px;color:var(--mut);font-size:12px">versão 4</span><button class="iconbtn" id="cfgBtn" aria-label="Configurações">⚙︎</button>
+    <span style="margin-left:auto;margin-right:10px;color:var(--mut);font-size:12px">versão 5</span><button class="iconbtn" id="cfgBtn" aria-label="Configurações">⚙︎</button>
   </header>
 
   <div class="card">
@@ -147,6 +147,20 @@
     <button class="btn" id="cfgSave" style="flex:1">Salvar</button>
   </div>
   <div class="ptxt" id="cfgMsg"></div>
+  <button class="btn sec full" id="copyWorker">📋 Copiar código do Worker (v2)</button>
+  <textarea id="workerCode" class="hidden" readonly style="width:100%;height:120px;margin-top:8px;background:#0f0f16;color:var(--txt);border:1px solid var(--line);border-radius:10px;font:11px monospace"></textarea>
+  <details class="how" id="wkHow">
+    <summary>Como atualizar o Worker pelo celular</summary>
+    <ol>
+      <li>Toque em <b>Copiar código do Worker</b> acima.</li>
+      <li>No Safari, abra <b>dash.cloudflare.com</b> e entre na sua conta.</li>
+      <li>Vá em <b>Workers e Pages</b> (Compute) e toque no seu Worker.</li>
+      <li>Toque em <b>Editar código</b> (ícone <b>&lt;/&gt;</b>, no topo à direita).</li>
+      <li>Toque dentro do código, segure, escolha <b>Selecionar Tudo</b> e depois <b>Colar</b> (o código novo substitui o antigo).</li>
+      <li>Toque em <b>Deploy</b> e confirme.</li>
+      <li>Volte aqui e toque em <b>Testar</b>: tem que aparecer ✅ Worker atualizado.</li>
+    </ol>
+  </details>
   <label for="scName">Nome do Atalho do iPhone (para salvar sem Worker)</label>
   <input id="scName" type="text" placeholder="Saver Baixar" autocapitalize="off" spellcheck="false">
 </dialog>
@@ -571,6 +585,31 @@
     store.set('shortcut', $('scName').value.trim());
     updateModeHint(); $('cfg').close();
   };
+  $('copyWorker').onclick = async () => {
+    const box = $('workerCode');
+    // o fetch começa dentro do toque; o ClipboardItem com promessa mantém a permissão do iOS
+    const codeP = fetch('worker.js', { cache: 'no-store' }).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+    try{
+      if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+        await navigator.clipboard.write([ new ClipboardItem({ 'text/plain': codeP.then(t => new Blob([t], { type: 'text/plain' })) }) ]);
+      } else {
+        await navigator.clipboard.writeText(await codeP);
+      }
+      const t = await codeP;
+      if(!/const VERSION = 'v2'/.test(t)) throw new Error('código inesperado');
+      box.classList.add('hidden');
+      $('cfgMsg').textContent = '✅ Código copiado (' + t.split('\n').length + ' linhas). Agora siga os passos abaixo.';
+      $('wkHow').open = true;
+    }catch(e){
+      try{
+        box.value = await codeP; box.classList.remove('hidden');
+        box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+        $('cfgMsg').textContent = 'Não consegui copiar sozinho. Segure no texto abaixo > Selecionar Tudo > Copiar.';
+        $('wkHow').open = true;
+      }catch{ $('cfgMsg').textContent = '❌ Não consegui carregar o código. Verifique a internet.'; }
+    }
+  };
+
   $('cfgTest').onclick = async () => {
     let v = $('worker').value.trim().replace(/\/+$/, '');
     if(!v){ $('cfgMsg').textContent = 'Informe a URL.'; return; }
@@ -580,7 +619,7 @@
       const r = await fetch(v + '/ping', { cache: 'no-store' });
       const t = await r.text();
       if(r.ok && t.includes(WORKER_VERSION)) $('cfgMsg').textContent = '✅ Worker atualizado e respondendo.';
-      else if(r.ok && t.includes('ok')) $('cfgMsg').textContent = '⚠️ Worker antigo: funciona no TikTok, mas não no X. Cole o worker.js novo na Cloudflare.';
+      else if(r.ok && t.includes('ok')) $('cfgMsg').textContent = '⚠️ Worker antigo: funciona no TikTok, mas não no X. Toque em "Copiar código do Worker" e siga os passos.';
       else $('cfgMsg').textContent = '⚠️ Respondeu, mas não parece ser o Worker do Saver.';
     }catch{ $('cfgMsg').textContent = '❌ Não consegui conectar. Confira a URL.'; }
   };
