@@ -58,7 +58,7 @@
 
   // backup em arquivo
   function exportBackup() {
-    const copy = JSON.parse(JSON.stringify(db)); if (copy.sync) { delete copy.sync.token; delete copy.sync.privateKey; }
+    const copy = JSON.parse(JSON.stringify(db)); if (copy.sync) { delete copy.sync.token; delete copy.sync.privateKey; delete copy.sync.dirty; }
     const raw = JSON.stringify(copy, null, 1);
     const name = `escalafapp-backup-${todayISO()}.json`;
     const file = new File([raw], name, { type: 'application/json' });
@@ -68,7 +68,7 @@
   async function applyBackupData(d) {
     const keep = db.sync;
     db = d;
-    db.sync = Object.assign({}, d.sync || {}, keep ? { token: keep.token } : {});
+    db.sync = Object.assign({}, d.sync || {}, { dirty: false }, keep ? { token: keep.token } : {});
     if (keep && keep.privateKey && !db.sync.privateKey) db.sync.privateKey = keep.privateKey;
     save(); applyTheme(); go('me'); toast('Backup restaurado — buscando a escala publicada…');
     await pullRemote(false);   // se houver escala mais nova publicada, ela vale
@@ -210,7 +210,7 @@
         const hadMe = db.me && db.me.name;
         db.teams = remote.teams;
         if (remote.rules) db.rules = remote.rules;
-        sc.lastApplied = remote.publishedAt;
+        sc.lastApplied = remote.publishedAt; sc.dirty = false;
         if (db.me) findMeRelink();
         save();
         if (!imp) render();
@@ -230,8 +230,12 @@
   }
 
   let pubTimer = null, publishing = false;
-  function schedulePublish(delay) {
+  function markDirty() { const sc = syncCfg(); sc.dirty = true; sc.rev = (sc.rev || 0) + 1; save(); }
+  // mudança que ficou sem enviar (app fechado antes da hora ou sem internet): tenta de novo
+  function flushPending() { if (isAdmin() && syncCfg().dirty && !publishing && !imp) publishRemote(false); }
+  function schedulePublish(delay, retry) {
     if (!isAdmin()) return;
+    if (!retry) markDirty();
     clearTimeout(pubTimer);
     pubTimer = setTimeout(() => publishRemote(false), delay == null ? 2500 : delay);
   }
@@ -239,7 +243,7 @@
     const sc = syncCfg();
     if (!isAdmin()) { if (manual) toast('Configure a publicação em Ajustes'); return false; }
     if (!db.teams.length) { if (manual) toast('Nenhuma equipe para publicar'); return false; }
-    if (publishing) { schedulePublish(3000); return false; }
+    if (publishing) { schedulePublish(3000, true); return false; }
     publishing = true;
     const headers = { Authorization: 'Bearer ' + sc.token, Accept: 'application/vnd.github+json' };
     try {
@@ -251,7 +255,7 @@
         if (canRead()) {
           const remote = await decryptPayload(atob(String(info.content || '').replace(/\s/g, '')) || await fetchRemoteText());
           if ((remote.publishedAt || 0) > (sc.lastApplied || 0) && remote.teams && remote.teams.length) {
-            db.teams = remote.teams; if (remote.rules) db.rules = remote.rules; sc.lastApplied = remote.publishedAt; sc.lastSha = info.sha; if (db.me) findMeRelink(); save(); if (!imp) render();
+            db.teams = remote.teams; if (remote.rules) db.rules = remote.rules; sc.lastApplied = remote.publishedAt; sc.lastSha = info.sha; sc.dirty = false; if (db.me) findMeRelink(); save(); if (!imp) render();
             toast('Havia uma escala mais nova publicada — ela foi carregada. Refaça sua alteração se precisar.');
             return false;
           }
@@ -260,7 +264,7 @@
           save(); toast(sc.pubError); return false;
         }
       } else if (g0.status !== 404) throw new Error('rede');
-      const publishedAt = Date.now();
+      const publishedAt = Date.now(), rev = sc.rev || 0;
       const body = await encryptPayload({ publishedAt, teams: cleanTeams(db.teams), rules: db.rules || {} });
       for (let attempt = 0; attempt < 2; attempt++) {
         let sha;
@@ -270,7 +274,7 @@
         const r = await fetch(apiUrl(), { method: 'PUT', headers, body: JSON.stringify({ message: 'EscalaFapp: escala atualizada', content: btoa(body), sha, branch: 'main' }) });
         if (r.ok) {
           try { sc.lastSha = ((await r.json()).content || {}).sha || sc.lastSha; } catch (e) {}
-          sc.lastPublished = publishedAt; sc.lastApplied = publishedAt; sc.pubError = '';
+          sc.lastPublished = publishedAt; sc.lastApplied = publishedAt; sc.pubError = ''; if ((sc.rev || 0) === rev) sc.dirty = false;
           save(); if (manual) toast('Escala publicada para a equipe');
           return true;
         }
@@ -689,6 +693,7 @@
     alert: '<svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
     info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
     coffee: '<svg viewBox="0 0 24 24"><path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/></svg>',
+    userx: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 8l4.5 4.5M21.5 8L17 12.5"/></svg>',
     users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>'
   };
 
@@ -937,7 +942,7 @@
       <div class="chips">${db.teams.map(x => `<button class="pill ${x.id === t.id ? 'on' : ''}" data-act="tsel" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
       <div class="team-card">
         <div class="tc-top"><div><b>${esc(t.name)}</b><span>${esc(period)}</span></div>
-          <div class="tc-act"><button class="icon-btn sm" data-act="trename" aria-label="Renomear">${ICONS.edit}</button><button class="icon-btn sm" data-act="tdelete" aria-label="Excluir">${ICONS.trash}</button></div></div>
+          <div class="tc-act"><button class="icon-btn sm" data-act="trename" aria-label="Renomear">${ICONS.edit}</button><button class="icon-btn sm" data-act="tdelete" aria-label="Excluir equipe">${ICONS.trash}</button></div></div>
         <div class="tc-today">Hoje</div>
         <div class="tc-stats">
           <div class="s-t"><b>${st('T')}</b><span>Trabalhando</span></div>
@@ -945,7 +950,8 @@
           <div class="s-fe"><b>${st('FÉRIAS')}</b><span>Férias</span></div>
         </div>
       </div>
-      <div class="seg wide"><button class="${mode === 'week' ? 'on' : ''}" data-act="tmode" data-v="week">Semana</button><button class="${mode === 'table' ? 'on' : ''}" data-act="tmode" data-v="table">Tabela completa</button></div>`;
+      <div class="seg wide"><button class="${mode === 'week' ? 'on' : ''}" data-act="tmode" data-v="week">Semana</button><button class="${mode === 'table' ? 'on' : ''}" data-act="tmode" data-v="table">Tabela completa</button></div>
+      ${canManage() ? `<button class="rm-open" data-act="tremove">${ICONS.userx} Remover pessoas da equipe</button>` : ''}`;
     if (mode === 'table') return head + gridTable(t, { today, meId, editable: true }) + legendHtml();
     // ----- visão por semana -----
     if (!ui.weekStart) ui.weekStart = mondayOf(today);
@@ -1007,7 +1013,7 @@
       <div class="card settings" style="margin-top:12px">
         <div class="item"><div class="ic">${ICONS.info}</div><div class="tx"><b>Como funciona a leitura</b><span>Tudo é lido no próprio celular, sem internet. Cada foto vira uma equipe. Em novas escalas, equipes e pessoas com o mesmo nome são atualizadas automaticamente.</span></div></div>
       </div>
-      <div class="footer-note">EscalaFapp · v3.1 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
+      <div class="footer-note">EscalaFapp · v3.2 · leitor ${window.EscalaOCR && EscalaOCR.hasNative() ? 'ML Kit + Tesseract' : 'Tesseract'}</div>`;
   }
 
   function syncBlock() {
@@ -1064,6 +1070,7 @@
       case 'person': personSheet(id); break;
       case 'cell': cellSheet(el.dataset.m, el.dataset.d); break;
       case 'trename': renameTeam(); break;
+      case 'tremove': removeSheet(); break;
       case 'tdelete': deleteTeam(); break;
       case 'theme': db.theme = el.dataset.v; save(); applyTheme(); render(); break;
       case 'backup': exportBackup(); break;
@@ -1115,7 +1122,9 @@
       <div class="row-actions" style="margin-top:14px">
         <button class="btn ghost" id="ps-edit">${ICONS.edit} Editar</button>
         ${isMe ? `<button class="btn" disabled>${ICONS.check} Sua escala</button>` : `<button class="btn" id="ps-pin">${ICONS.pin} Fixar como eu</button>`}
-      </div>`, r => {
+      </div>
+      ${canManage() ? `<button class="rm-open" id="ps-rm" style="margin:12px 0 0">${ICONS.userx} Remover da equipe</button>` : ''}`, r => {
+      const rm = $('#ps-rm', r); if (rm) rm.onclick = () => confirmRemove([m.id], () => personSheet(m.id));
       const pin = $('#ps-pin', r); if (pin) pin.onclick = () => onAct('setme', { dataset: { id: m.id } });
       $('#ps-edit', r).onclick = () => editPerson(team, m);
     });
@@ -1127,10 +1136,79 @@
       <label class="field"><span>Horário</span><input id="ep-h" value="${esc(m.hours || '')}" placeholder="07:00 – 15:20"></label>
       <label class="field"><span>Almoço</span><input id="ep-l" value="${esc(m.lunch || '')}" placeholder="11:00 – 12:12"></label>
       <label class="field"><span>Grupo</span><input id="ep-g" value="${esc(m.group || '')}" placeholder="A"></label>
-      <div class="row-actions"><button class="btn ghost" id="ep-del">${ICONS.trash} Remover</button><button class="btn" id="ep-ok">Salvar</button></div>`, r => {
+      <div class="row-actions">${canManage() ? `<button class="btn ghost" id="ep-del">${ICONS.trash} Remover</button>` : ''}<button class="btn" id="ep-ok">Salvar</button></div>`, r => {
       $('#ep-ok', r).onclick = () => { m.name = $('#ep-n', r).value.trim() || m.name; m.hours = $('#ep-h', r).value.trim(); m.lunch = $('#ep-l', r).value.trim(); m.group = $('#ep-g', r).value.trim().toUpperCase(); if (db.me && db.me.memberId === m.id) db.me.name = m.name; save(); closeSheet(); render(); toast('Salvo'); schedulePublish(); };
-      $('#ep-del', r).onclick = () => confirmSheet('Remover ' + m.name + '?', 'A pessoa sai desta equipe.', 'Remover', () => { team.members = team.members.filter(x => x !== m); save(); render(); schedulePublish(); });
+const del = $('#ep-del', r); if (del) del.onclick = () => confirmRemove([m.id], () => editPerson(team, m));
     });
+  }
+
+  // quem só recebe a escala não remove ninguém (a próxima publicação traria de volta)
+  const canManage = () => isAdmin() || !canRead();
+  const plural = n => `${n} pessoa${n > 1 ? 's' : ''}`;
+  function removePeople(ids) {
+    const set = new Set(ids), gone = [];
+    for (const t of db.teams) {
+      t.members.filter(m => set.has(m.id)).forEach(m => gone.push({ m, teamId: t.id, teamName: t.name, at: Date.now() }));
+      t.members = t.members.filter(m => !set.has(m.id));
+    }
+    if (!gone.length) return 0;
+    db.removed = gone.concat((db.removed || []).filter(x => !set.has(x.m.id))).slice(0, 60);
+    if (db.teams.some(t => t.members.length)) db.teams = db.teams.filter(t => t.members.length);
+    if (db.me && set.has(db.me.memberId)) db.me = null;
+    save();
+    return gone.length;
+  }
+  function restorePerson(id) {
+    const x = (db.removed || []).find(r => r.m.id === id); if (!x) return;
+    db.removed = db.removed.filter(r => r !== x);
+    let t = db.teams.find(k => k.id === x.teamId) || db.teams.find(k => nkey(k.name) === nkey(x.teamName));
+    if (!t) { t = { id: x.teamId, name: x.teamName, members: [] }; db.teams.push(t); }
+    if (t.members.some(m => m.id === id || nkey(m.name) === nkey(x.m.name))) { save(); toast(`${x.m.name} já está na equipe`); return; }
+    t.members.push(x.m); save(); render(); schedulePublish(); toast(`${x.m.name} voltou para a equipe`);
+  }
+  function confirmRemove(ids, onCancel) {
+    const list = allMembers().filter(x => ids.includes(x.m.id));
+    if (!list.length) return;
+    if (list.length === allMembers().length) { toast('Não dá para remover todo mundo — deixe ao menos uma pessoa'); return; }
+    const me = db.me && ids.includes(db.me.memberId);
+    openSheet(`<h3>Remover ${list.length === 1 ? esc(list[0].m.name) : plural(list.length)}?</h3>
+      ${list.length > 1 ? `<div class="rm-names">${list.map(x => `<span>${esc(x.m.name)}</span>`).join('')}</div>` : ''}
+      <div class="muted">${isAdmin() ? 'Some da escala em todos os aparelhos.' : 'Some da escala neste aparelho.'} Se precisar, dá para trazer de volta em “Removidos”.${me ? ' <b>Atenção: a sua própria escala fixada está nesta lista.</b>' : ''}</div>
+      <div class="row-actions"><button class="btn ghost" id="rm-no">Cancelar</button><button class="btn danger" id="rm-ok">Remover</button></div>`, r => {
+      $('#rm-no', r).onclick = () => onCancel ? onCancel() : closeSheet();
+      $('#rm-ok', r).onclick = () => { const n = removePeople(ids); closeSheet(); render(); schedulePublish(300); toast(n === 1 ? `${list[0].m.name} saiu da equipe` : `${plural(n)} removidas`); };
+    });
+  }
+  function removeSheet(preset) {
+    const t = db.teams.find(x => x.id === ui.teamSel); if (!t) return;
+    if (!canManage()) { openSheet(`<h3>Remover pessoas</h3><div class="notice ok">${ICONS.info}<div>Só quem publica a escala pode remover pessoas. A mudança chega aqui sozinha.</div></div>`); return; }
+    const sel = new Set(preset || []);
+    const present = new Set(allMembers().map(x => x.m.id));
+    const old = (db.removed || []).filter(x => !present.has(x.m.id));
+    openSheet(`<h3>Remover pessoas</h3><div class="muted">${esc(t.name)} · marque quem não está mais na equipe</div>
+      <div class="rm-list">${t.members.map(m => `<label class="rm-row"><input type="checkbox" value="${m.id}" ${sel.has(m.id) ? 'checked' : ''}>${avatar(m.name)}<span><b>${esc(m.name)}${db.me && db.me.memberId === m.id ? '<i class="badge-me">VOCÊ</i>' : ''}</b><small>${esc(extraInfo(m) || 'sem horário')}</small></span></label>`).join('')}</div>
+      ${old.length ? `<div class="section-title">Removidos<span class="count">${old.length}</span></div><div class="rm-list">${old.map(x => `<div class="rm-row">${avatar(x.m.name)}<span><b>${esc(x.m.name)}</b><small>${esc(x.teamName)} · saiu ${new Date(x.at).toLocaleDateString('pt-BR')}</small></span><button class="btn small ghost" data-back="${x.m.id}">Trazer de volta</button></div>`).join('')}</div>` : ''}
+      <div class="rm-foot"><button class="btn danger block" id="rm-go" disabled>Marque quem vai sair</button></div>`, r => {
+      const go_ = $('#rm-go', r);
+      const upd = () => { go_.disabled = !sel.size; go_.textContent = sel.size ? `Remover ${plural(sel.size)}` : 'Marque quem vai sair'; };
+      $$('input[type=checkbox]', r).forEach(c => c.onchange = () => { c.checked ? sel.add(c.value) : sel.delete(c.value); upd(); });
+      $$('[data-back]', r).forEach(b => b.onclick = () => { restorePerson(b.dataset.back); removeSheet([...sel]); });
+      go_.onclick = () => confirmRemove([...sel], () => removeSheet([...sel]));
+      upd();
+    });
+  }
+  // importação: quem está cadastrado na equipe mas não aparece em nenhuma das fotos novas
+  function importTeam(r) { const nm = (r.teamName || '').trim() || 'Equipe'; return db.teams.find(t => nkey(t.name) === nkey(nm)) || (r.targetId && db.teams.find(t => t.id === r.targetId)) || null; }
+  function missingFrom(r) {
+    const t = importTeam(r); if (!t || !canManage()) return [];
+    const inPhotos = new Set(imp.results.flatMap(x => x.members.map(m => nkey(m.name))));
+    return t.members.filter(m => !inPhotos.has(nkey(m.name)));
+  }
+  function missingBlock(r) {
+    const miss = missingFrom(r); if (!miss.length) return '';
+    const out = r.removeIds || (r.removeIds = []);
+    return `<div class="notice" style="margin-top:12px">${ICONS.alert}<div style="flex:1;min-width:0"><b>${plural(miss.length)} da equipe não ${miss.length > 1 ? 'aparecem' : 'aparece'} nesta foto.</b> Marque quem saiu da equipe; os outros continuam cadastrados.
+      <div class="rm-list">${miss.map(m => `<label class="rm-row slim"><input type="checkbox" data-miss="${m.id}" ${out.includes(m.id) ? 'checked' : ''}><span><b>${esc(m.name)}</b></span></label>`).join('')}</div></div></div>`;
   }
 
   function pickCodeSheet(title, current, cb) {
@@ -1285,15 +1363,18 @@
         ${nFlag ? `<div class="notice">${ICONS.alert}<div><b>${nFlag} ponto${nFlag > 1 ? 's' : ''} para conferir</b> (marcados em laranja). Toque no dia para trocar o status ou edite o nome direto na tabela.</div></div>`
                : `<div class="notice ok">${ICONS.check}<div><b>Leitura concluída.</b> Confira rapidamente com a foto antes de salvar.${t.fixed ? ` ${t.fixed} nome(s) ajustado(s) pelo cadastro.` : ''}${target ? ` Vai atualizar a equipe <b>${esc(target.name)}</b>.` : ''}</div></div>`}
         ${gridTable({ members: t.members }, { dates: t.dates, review: true, today: todayISO() })}
+        ${missingBlock(t)}
         <details style="margin-top:12px"><summary style="color:var(--muted);font-size:13px;font-weight:700">Ver foto original</summary><img src="${t.thumb}" style="width:100%;border-radius:14px;margin-top:8px;border:1px solid var(--line)"></details>
         <button class="btn ghost small" style="margin-top:12px" data-act="rdrop">${ICONS.trash} Descartar esta equipe</button>
       </div>
       <div class="ov-foot"><button class="btn block" data-act="rsave">${ICONS.check} Salvar ${imp.results.length > 1 ? imp.results.length + ' equipes' : 'equipe'}</button></div>`;
     bind(ov);
+    $$('[data-miss]', ov).forEach(c => c.onchange = () => { t.removeIds = (t.removeIds || []).filter(x => x !== c.dataset.miss); if (c.checked) t.removeIds.push(c.dataset.miss); });
   }
 
   function saveImport() {
-    const batchTeams = new Set();
+    const batchTeams = new Set(), touched = new Set();
+    const leaving = imp.results.flatMap(r => { const miss = missingFrom(r).map(m => m.id); return (r.removeIds || []).filter(id => miss.includes(id)); });
     for (const r of imp.results) {
       const nm = (r.teamName || '').trim() || 'Equipe';
       const t = db.teams.find(t => nkey(t.name) === nkey(nm)) || (r.targetId && db.teams.find(t => t.id === r.targetId));
@@ -1315,13 +1396,15 @@
         // mantém o nome já cadastrado quando a leitura é só parecida (ex.: "Eliszbete" → fica "Elisabete")
         if (nkey(ex.name) === nkey(m.name) || !closeName(ex.name, m.name)) ex.name = m.name.trim();
         if (m.hours) ex.hours = m.hours; if (m.lunch) ex.lunch = m.lunch; if (m.group) ex.group = m.group;
-        Object.assign(ex.days, m.days);
+        Object.assign(ex.days, m.days); touched.add(ex.id);
       }
       team.updatedAt = Date.now();
     }
+    removePeople(leaving.filter(id => !touched.has(id)));
     save();
     const n = imp.results.length;
     closeImport();
+    if (isAdmin()) markDirty();
     if (isAdmin()) setTimeout(() => publishRemote(false).then(ok => ok && toast('Escala publicada para a equipe')), 400);
     toast(n > 1 ? `${n} equipes salvas` : 'Equipe salva');
     go('me');
@@ -1341,7 +1424,7 @@
   }
 
   // versão web (iPhone): confere se saiu versão nova e recarrega sozinho
-  const APP_VER = '3.1';
+  const APP_VER = '3.2';
   async function checkWebVersion() {
     if (window.AndroidOCR || location.protocol !== 'https:') return;
     try {
@@ -1395,7 +1478,8 @@
   window.App = { onBack, onResume: () => { syncPauses(); checkAlarms(); if (!imp) render(); }, receiveShared, _db: () => db, _set: d => { db = d; save(); render(); } };
   applyTheme();
   render(true);
-  Promise.resolve(restore()).then(handleInvite).then(() => pullRemote(false)).then(() => { if (inviteCode() && !db.me && db.teams.length && tab === 'me') render(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (syncCfg().lastCheck || 0) > 60000) pullRemote(false); });
-  setInterval(() => { if (document.visibilityState === 'visible') pullRemote(false); }, 10 * 60000);
+  Promise.resolve(restore()).then(handleInvite).then(() => pullRemote(false)).then(() => { if (inviteCode() && !db.me && db.teams.length && tab === 'me') render(); flushPending(); });
+  window.addEventListener('online', () => setTimeout(flushPending, 1500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (syncCfg().lastCheck || 0) > 60000) pullRemote(false).then(flushPending); else if (document.visibilityState === 'visible') flushPending(); });
+  setInterval(() => { if (document.visibilityState === 'visible') pullRemote(false).then(flushPending); }, 10 * 60000);
 })();
