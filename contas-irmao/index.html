@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Contas Irmão</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Contas Irmão">
+<meta name="theme-color" content="#e7e4df" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#171513" media="(prefers-color-scheme:dark)">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="icon" href="icon192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#171513,#f1eee9);--card:light-dark(#fff,#242120);--soft:light-dark(#5d5852,#b3aca3);--line:light-dark(#cfcac2,#3d3935);--red:light-dark(#b8300f,#ff8a6b);--inv:light-dark(#fff,#171513)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+main,header{max-width:720px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+h1,h2,h3,p{margin:0}h1{font-size:22px}h2{font-size:21px;line-height:1.2}
+button,input,label.file{font:inherit;color:inherit}
+button,label.file{min-height:44px;border:1.5px solid var(--ink);background:none;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--ink);color:var(--inv)}button.bad{border-color:var(--red);color:var(--red)}
+button.txt{border:0;padding-inline:4px;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.soft{color:var(--soft)}.red{color:var(--red)}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-block:calc(14px + env(safe-area-inset-top)) 14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:2px 12px}.chips button{flex:none;font-weight:500}.chips [aria-pressed=true]{background:var(--ink);color:var(--inv)}
+#msg{background:var(--red);color:var(--inv);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+#zero{padding:9vh 0 40px;display:grid;gap:18px;justify-items:start}#zero h2{font-size:38px;line-height:1.05;max-width:12em}#zero p{max-width:32em}
+</style>
+<header class="row"><h1>Contas Irmão</h1><button id="new" hidden>Nova dívida</button></header>
+<main>
+<div id="msg" role="alert" hidden></div>
+<div id="inst" class="panel" hidden><h2>Instale antes de cadastrar</h2><p style="margin-top:6px">No Safari, toque em Compartilhar e em <b>Adicionar à Tela de Início</b>. Depois abra pelo ícone e cadastre por lá: o que for salvo aqui no navegador não aparece no aplicativo.</p></div>
+<p id="load" class="soft">Carregando suas contas…</p>
+<section id="zero" hidden>
+<h2>Divida a conta e veja quem já pagou</h2>
+<p>Coloque o total da dívida e quanto cada irmão paga por mês. Depois é só marcar cada pagamento e anexar o comprovante.</p>
+<button class="main" id="new0">Cadastrar a dívida</button><button class="txt" data-bk>Tenho um backup para restaurar</button>
+</section>
+<style>
+.hero{padding-bottom:22px}.hero .big{font-size:clamp(42px,13vw,60px);font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:2px 0 14px}
+.bar{height:16px;border-radius:8px;background:var(--line);overflow:hidden;margin-bottom:8px}.bar i{display:block;height:100%;background:var(--ink)}
+.panel{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px}
+.nav{margin-bottom:6px}.nav h2{text-align:center}.nav button{width:48px;font-size:20px;padding:0}
+.p{border-top:1px solid var(--line);padding-block:14px}.p h3{font-size:18px}
+.row>b,.row>button{flex:none}.panel button.txt{text-align:left;padding-inline:0}
+.pay{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--bg);margin-top:8px;font-weight:500;padding:8px 10px}
+.pay .t{flex:1}.pay img,.pay b.pdf{width:44px;height:44px;border-radius:6px;object-fit:cover;flex:none}
+b.pdf{display:grid;place-items:center;background:var(--red);color:var(--inv);font-size:13px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th{font-size:14px;font-weight:500;text-align:center;padding:4px 2px}
+.name{position:sticky;left:0;background:var(--card);text-align:left;font-weight:700;max-width:104px;padding-right:10px;overflow:hidden;text-overflow:ellipsis;z-index:1}
+td{padding:2px}td button{width:44px;padding:0;border-color:var(--line);font-size:14px}
+td .ok{background:var(--ink);color:var(--inv);border-color:var(--ink)}td .late,td .part{border-color:var(--red);color:var(--red)}td .now{outline:2px solid var(--ink);outline-offset:1px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+</style>
+<div id="app" hidden></div>
+</main>
+<style>
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(560px,100vw);max-width:none;max-height:92dvh;overflow-y:auto;border-radius:18px 18px 0 0;margin:auto auto 0}
+@media(min-width:640px){dialog{margin:auto;border-radius:18px}}
+dialog::backdrop{background:#000a}
+form{padding:20px 16px calc(28px + env(safe-area-inset-bottom));display:grid;gap:16px}
+form>label,.f{display:grid;gap:5px;font-weight:500}
+input:not([type=file]){width:100%;min-height:48px;border:1.5px solid var(--soft);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px;-webkit-appearance:none;appearance:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,120px) 44px;gap:8px;margin-bottom:8px}.pp button{padding:0;border-color:var(--line)}
+label.file{display:grid;place-items:center;border-style:dashed;position:relative}label.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%}label.file:focus-within{outline:3px solid var(--red)}
+.fs{display:flex;flex-wrap:wrap;gap:10px}.fs div{width:92px;display:grid;gap:4px}.fs img,.fs b.pdf{width:92px;height:92px;border-radius:8px;object-fit:cover}.fs a{color:inherit}.fs button{font-size:14px;padding:0;border:0;text-decoration:underline}
+.err{color:var(--red);font-weight:500}.err:empty{display:none}
+.acts{display:grid;gap:10px}
+#view{width:100vw;height:100dvh;max-height:none;border-radius:0;background:#000;color:#fff;margin:0}#view img{width:100%;height:calc(100dvh - 68px - env(safe-area-inset-top));object-fit:contain;display:block}#view .row{padding:calc(12px + env(safe-area-inset-top)) 16px 12px}#view button{border-color:#fff}
+</style>
+<dialog id="dDebt" aria-labelledby="debtT"><form id="fDebt" novalidate>
+<h2 id="debtT">Nova dívida</h2>
+<label>Nome da dívida<input id="dName" maxlength="60" autocomplete="off" placeholder="Ex.: Empréstimo da casa"></label>
+<label>Total da dívida (R$)<input id="dTotal" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+<div class="two"><label class="f">Primeiro mês<input id="dStart" type="month"></label><label class="f">Vence no dia<input id="dDue" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Opcional"></label></div>
+<div class="f"><span>Quanto cada um paga por mês</span><div id="pps"></div><button type="button" id="addP">Adicionar irmão</button></div>
+<div class="two" style="align-items:end"><label class="f">Em quantos meses?<input id="dN" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Ex.: 12"></label><button type="button" id="split">Dividir igual</button></div>
+<p id="prev" class="soft" aria-live="polite"></p>
+<p class="err" id="eDebt" role="alert"></p>
+<div class="acts"><button class="main" id="sDebt">Salvar</button><button type="button" data-close>Cancelar</button><button type="button" class="bad" id="xDebt">Excluir dívida</button></div>
+</form></dialog>
+<dialog id="dPay" aria-labelledby="payT"><form id="fPay" novalidate>
+<div><h2 id="payT"></h2><p class="soft" id="payS"></p></div>
+<div class="two"><label class="f">Valor pago (R$)<input id="pVal" inputmode="decimal" autocomplete="off"></label><label class="f">Pago em<input id="pDate" type="date"></label></div>
+<div class="f" id="recs"><span>Comprovante</span><div class="fs" id="files"></div><label class="file">Anexar foto ou PDF<input type="file" id="pFile" accept="image/*,application/pdf" multiple></label></div>
+<label>Observação<input id="pNote" maxlength="120" autocomplete="off" placeholder="Opcional"></label>
+<p class="err" id="ePay" role="alert"></p>
+<div class="acts"><button class="main" id="sPay">Concluir pagamento</button><button type="button" data-close>Cancelar</button><button type="button" class="bad" id="xPay">Excluir pagamento</button></div>
+</form></dialog>
+<dialog id="dAsk" aria-labelledby="askT"><form id="fAsk"><h2 id="askT"></h2><p id="askP"></p><p class="err" id="eAsk" role="alert"></p><div class="acts"><button class="bad" id="askY">Excluir</button><button type="button" data-close>Voltar</button></div></form></dialog>
+<dialog id="dBk" aria-labelledby="bkT"><form id="fBk"><h2 id="bkT">Backup</h2>
+<p>Suas contas e comprovantes ficam só neste iPhone. Se apagar o aplicativo ou trocar de aparelho, só o backup traz tudo de volta. Guarde o arquivo no iCloud Drive ou no Google Drive.</p>
+<p class="soft" id="bkS" aria-live="polite"></p><p class="err" id="eBk" role="alert"></p>
+<div class="acts"><button class="main" id="bkGo" disabled>Salvar backup</button><label class="file">Restaurar um backup<input type="file" id="bkF" accept=".json,application/json"></label><button type="button" data-close>Fechar</button></div></form></dialog>
+<dialog id="view" aria-label="Comprovante"><div class="row"><button data-close>Fechar</button><button id="viewS">Compartilhar</button></div><img id="viewI" alt="Comprovante de pagamento"></dialog>
+
+<script>
+/* ---- Contas puras (valores sempre em centavos) ---- */
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const p2=n=>String(n).padStart(2,'0');
+const addM=(ym,k)=>{const[y,m]=ym.split('-').map(Number),t=y*12+m-1+k;return String(Math.floor(t/12)).padStart(4,'0')+'-'+p2(t%12+1)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const mName=ym=>MES[+ym.slice(5)-1]+' de '+ym.slice(0,4);
+const dBR=s=>s?s.split('-').reverse().join('/'):'';
+const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const inp=c=>(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function cents(s){s=String(s).replace(/R\$|\s/g,'');
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  return /^\d+(\.\d{0,2})?$|^\.\d{1,2}$/.test(s)?Math.round(parseFloat(s)*100):NaN}
+function dueOf(debt,ym){const[y,m]=ym.split('-').map(Number),last=new Date(y,m,0).getDate();return ym+'-'+p2(Math.min(debt.dueDay||last,last))}
+/* Monta as parcelas. Mês que já tem pagamento guarda o valor combinado na época;
+   mudar o valor mensal depois só mexe nos meses em aberto. A última parcela é só o que sobra. */
+function plan(debt,pays,now){
+  const slots={},key=(p,m)=>p+'|'+m;let paid=0,first=debt.start,last='';
+  for(const x of [...pays].sort((a,b)=>(a.at||0)-(b.at||0))){
+    const k=key(x.pid,x.ym),s=slots[k]??={pid:x.pid,ym:x.ym,exp:x.exp,paid:0,pays:[]};
+    s.paid+=x.amount;s.pays.push(x);paid+=x.amount;if(x.ym<first)first=x.ym;if(x.ym>last)last=x.ym}
+  let left=debt.total;for(const s of Object.values(slots))left-=Math.max(s.exp,s.paid);left=Math.max(0,left);
+  const act=debt.people.filter(p=>!p.off&&p.monthly>0),months=[];
+  for(let i=0;i<1200;i++){const ym=addM(first,i);
+    if(left<=0&&ym>last&&(months.length))break;
+    if(!act.length&&ym>last)break;
+    if(ym>=debt.start&&left>0){const open=act.filter(p=>!slots[key(p.id,ym)]),sum=open.reduce((a,p)=>a+p.monthly,0);
+      let give=Math.min(left,sum),rest=give;
+      open.forEach((p,j)=>{const v=sum<=left?p.monthly:j===open.length-1?rest:Math.min(rest,Math.round(give*p.monthly/sum));rest-=v;
+        if(v>0)slots[key(p.id,ym)]={pid:p.id,ym,exp:v,paid:0,pays:[]}});
+      left-=give}
+    months.push(ym)}
+  const remain=Math.max(0,debt.total-paid);
+  for(const s of Object.values(slots)){s.miss=Math.min(remain,Math.max(0,s.exp-s.paid));
+    s.st=!s.miss?'ok':dueOf(debt,s.ym)<now?'late':s.paid?'part':'open'}
+  return{slots,months,paid,remain,get:(p,m)=>slots[key(p,m)]}}
+</script>
+<script>
+/* ---- Guarda tudo neste aparelho (IndexedDB). Nada sai daqui. ---- */
+const Loja=(()=>{let h=null;
+  const open=()=>h??=new Promise((ok,no)=>{const q=indexedDB.open('contas-irmao',1);
+    q.onupgradeneeded=()=>{for(const n of['debts','pays','files'])q.result.createObjectStore(n,{keyPath:'id'})};
+    q.onsuccess=()=>{const d=q.result;d.onclose=()=>h=null;d.onversionchange=()=>{d.close();h=null};ok(d)};
+    q.onerror=()=>{h=null;no(q.error)}});
+  const once=async(names,mode,fn)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction(names,mode);let out;
+    t.oncomplete=()=>ok(typeof out==='function'?out():out);t.onabort=t.onerror=()=>no(t.error||new Error('abort'));out=fn(t)})};
+  /* o iOS às vezes derruba a conexão com o app em segundo plano: reabre e tenta mais uma vez */
+  const run=async(...a)=>{try{return await once(...a)}catch(e){if(e?.name==='QuotaExceededError')throw e;h=null;return once(...a)}};
+  return{all:n=>run([n],'readonly',t=>{const q=t.objectStore(n).getAll();return()=>q.result}),
+    get:(n,id)=>run([n],'readonly',t=>{const q=t.objectStore(n).get(id);return()=>q.result}),
+    put:(n,v)=>run([n],'readwrite',t=>{t.objectStore(n).put(v)}),
+    del:(n,id)=>run([n],'readwrite',t=>{t.objectStore(n).delete(id)}),
+    swap:o=>run(['debts','pays','files'],'readwrite',t=>{for(const n in o){const s=t.objectStore(n);s.clear();for(const v of o[n])s.put(v)}})}})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const urls={};
+/* devolve {file,url} do comprovante guardado */
+const pega=id=>urls[id]??=Loja.get('files',id).then(f=>{if(!f)return null;const pdf=f.type==='application/pdf',file=new File([f.buf],'comprovante.'+(pdf?'pdf':'jpg'),{type:f.type});return{file,url:URL.createObjectURL(file)}}).catch(()=>{delete urls[id];return null});
+const pinta=el=>{for(const i of el.querySelectorAll('img[data-f]'))pega(i.dataset.f).then(r=>{if(r)i.src=r.url;else i.alt='Arquivo não encontrado'})};
+const reload=async()=>{const[d,p]=await Promise.all([Loja.all('debts'),Loja.all('pays')]);debts=d.sort((a,b)=>a.at-b.at);pays=p;draw()};
+const db={doc:path=>{const[c,id]=path.split('/');return{set:async v=>{await Loja.put(c,{...v,id});await reload()},delete:async()=>{await Loja.del(c,id);await reload()}}}};
+const assets={upload:async b=>{const id=uid();await Loja.put('files',{id,type:b.type,buf:await b.arrayBuffer(),at:Date.now()});return{id}},delete:async id=>{await Loja.del('files',id);const u=await urls[id];if(u)URL.revokeObjectURL(u.url);delete urls[id]}};
+const get=k=>{try{return localStorage.getItem('contas-irmao:'+k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem('contas-irmao:'+k,v)}catch{}};
+async function envia(file){ /* folha de compartilhar do iPhone; sem ela, baixa */
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false;throw e}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
+let debts=null,pays=null,sel=null,ym=null,busy=false,form=null,files=[],gone=[],ask=null;
+const debt=()=>debts?.find(d=>d.id===sel);
+const mine=id=>pays.filter(p=>p.debt===id);
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+const why=e=>e?.name==='QuotaExceededError'?'O iPhone está sem espaço. Libere espaço e tente de novo.':'Não consegui salvar. Feche o app, abra de novo e repita.';
+
+/* pede backup quando há pagamento novo há mais de 7 dias, ou nenhum backup ainda */
+const bkVelho=()=>{const b=+get('backup')||0,n=pays.filter(p=>(p.up||p.at)>b);return n.length>0&&(!b||Date.now()-b>7*864e5)};
+/* ---- Tela ---- */
+function draw(){
+  if(!debts||!pays)return;
+  $('load').hidden=true;$('zero').hidden=!!debts.length;$('new').hidden=!debts.length;$('app').hidden=!debts.length;
+  if(!debts.length)return;
+  if(!debt()){sel=debts[0].id;ym=null}
+  const d=debt(),now=today(),P=plan(d,mine(d.id),now),end=P.months.at(-1),cur=now.slice(0,7);
+  if(!ym||!P.months.includes(ym))ym=cur<P.months[0]?P.months[0]:cur>end?end:cur;
+  const i=P.months.indexOf(ym),ppl=d.people.filter(p=>!p.off||mine(d.id).some(x=>x.pid===p.id));
+  const rows=ppl.map(p=>({p,s:P.get(p.id,ym)})).filter(r=>r.s),got=rows.reduce((a,r)=>a+r.s.paid,0),exp=rows.reduce((a,r)=>a+r.s.exp,0);
+  const pct=Math.min(100,P.paid/d.total*100),y=ym.slice(0,4),cols=P.months.filter(m=>m.startsWith(y));
+  const lateOf=p=>Object.values(P.slots).filter(s=>s.pid===p.id&&s.st==='late').sort((a,b)=>a.ym<b.ym?-1:1);
+  const thumb=r=>r.type==='application/pdf'?'<b class="pdf">PDF</b>':`<img data-f="${esc(r.id)}" alt="">`;
+  $('app').innerHTML=`
+  ${debts.length>1?`<div class="chips">${debts.map(x=>`<button data-sel="${esc(x.id)}" aria-pressed="${x.id===sel}">${esc(x.name)}</button>`).join('')}</div>`:''}
+  <section class="hero"><div class="row"><h2>${esc(d.name)}</h2><button data-edit>Editar</button></div>
+  <p class="soft">${P.remain?'Falta pagar':'Dívida quitada'}</p><p class="big num">${brl(P.remain)}</p>
+  <div class="bar"><i style="width:${pct}%"></i></div>
+  <p class="num">${brl(P.paid)} pagos de ${brl(d.total)}${P.remain?`. Termina em ${mName(end)}.`:'.'}</p></section>
+  <section class="panel"><div class="row nav"><button data-go="-1" aria-label="Mês anterior" ${i<=0?'disabled':''}>‹</button><div><h2>${mName(ym)}</h2><p class="soft num" style="text-align:center">${brl(got)} de ${brl(exp)}</p></div><button data-go="1" aria-label="Próximo mês" ${i>=P.months.length-1?'disabled':''}>›</button></div>
+  ${rows.map(({p,s})=>`<div class="p"><div class="row"><div><h3>${esc(p.name)}</h3><p class="num ${s.st==='late'?'red':'soft'}">${
+    s.st==='ok'?(s.paid?'Concluído':'Nada a pagar'):s.paid?`Falta ${brl(s.miss)}${s.st==='late'?', atrasado':''}`:`${brl(s.miss)}, ${s.st==='late'?'venceu':'vence'} ${dBR(dueOf(d,ym)).slice(0,5)}`}</p></div>
+    ${s.miss?`<button class="main" data-pay="${esc(p.id)}">${s.paid?'Pagar resto':'Marcar pago'}</button>`:s.paid?`<b class="num">${brl(s.paid)}</b>`:''}</div>
+    ${s.pays.map(x=>`<button class="pay" data-open="${esc(x.id)}"><span class="t num">${brl(x.amount)} em ${dBR(x.date)}<br><span class="soft">${x.files?.length?(x.files.length>1?x.files.length+' comprovantes':'Ver comprovante'):'Anexar comprovante'}${x.note?' · '+esc(x.note):''}</span></span>${x.files?.length?thumb(x.files[0]):''}</button>`).join('')}</div>`).join('')||'<p class="p soft">Ninguém tem parcela neste mês.</p>'}</section>
+  <section class="panel"><h2>Quanto cada um já pagou</h2>${ppl.map(p=>{const t=mine(d.id).filter(x=>x.pid===p.id).reduce((a,x)=>a+x.amount,0),l=lateOf(p);
+    return`<div class="p row"><div><h3>${esc(p.name)}</h3><p class="soft num">${p.off?'Saiu da divisão':brl(p.monthly)+' por mês'}</p>${l.length?`<button class="txt red num" data-ym="${l[0].ym}">Deve ${brl(l.reduce((a,s)=>a+s.miss,0))} de ${l.length} ${l.length>1?'meses':'mês'}</button>`:''}</div><b class="num" style="font-size:20px">${brl(t)}</b></div>`}).join('')}</section>
+  <section class="panel"><h2 style="margin-bottom:10px">Quadro de ${y}</h2><div class="scroll" id="board"><table><thead><tr><th class="name"></th>${cols.map(m=>`<th>${MES[+m.slice(5)-1].slice(0,3)}</th>`).join('')}</tr></thead><tbody>${ppl.map(p=>`<tr><th class="name" scope="row">${esc(p.name)}</th>${cols.map(m=>{const s=P.get(p.id,m);if(!s)return'<td></td>';
+    const L={ok:['✓','concluído'],late:['!','atrasado'],part:['½','pago em parte'],open:['','a pagar']}[s.st];
+    return`<td><button class="${s.st}${m===ym?' now':''}" data-ym="${m}" aria-label="${esc(p.name)}, ${mName(m)}: ${L[1]}">${L[0]}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="soft" style="font-size:14px;margin-top:8px">✓ concluído, ½ pago em parte, ! atrasado. Toque para abrir o mês.</p></section>
+  <div class="foot"><button data-copy>Copiar resumo do mês</button><button data-bk>Backup</button></div><p class="${bkVelho()?'red':'soft'}" style="padding-bottom:48px">${bkVelho()?'Faça um backup: há pagamentos que só existem neste iPhone.':'Backup em dia.'}</p>`;
+  pinta($('app'));
+  const nowCell=$('board').querySelector('.now');if(nowCell)$('board').scrollLeft=nowCell.parentNode.offsetLeft-160;
+}
+$('app').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+  if(a.sel){sel=a.sel;ym=null;draw()}
+  else if('edit'in a)openDebt(debt());
+  else if(a.go){ym=addM(ym,+a.go);draw();$('app').querySelector(`[data-go="${a.go}"]`).focus({preventScroll:true})}
+  else if(a.ym){ym=a.ym;draw();$('app').querySelector('.nav').scrollIntoView({block:'start'})}
+  else if(a.pay)openPay(a.pay,ym);
+  else if(a.open){const x=pays.find(p=>p.id===a.open);if(x)openPay(x.pid,x.ym,x)}
+  else if('copy'in a){const d=debt(),P=plan(d,mine(d.id),today());
+    const t=[`*${d.name}*, ${mName(ym)}`,...d.people.map(p=>[p,P.get(p.id,ym)]).filter(r=>r[1]).map(([p,s])=>`${p.name}: ${s.miss?(s.paid?'pagou '+brl(s.paid)+', falta ':'falta ')+brl(s.miss)+(s.st==='late'?' (atrasado)':''):s.paid?'pagou '+brl(s.paid):'nada a pagar'}`),`Falta da dívida: ${brl(P.remain)}`].join('\n');
+    try{await navigator.clipboard.writeText(t);b.textContent='Copiado, é só colar'}catch{b.textContent='Não consegui copiar'}}
+};
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>{if(!busy)b.closest('dialog').close()};
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+
+/* ---- Dívida ---- */
+const ppRow=(p={})=>{const r=document.createElement('div');r.className='pp';r.dataset.id=p.id||uid();
+  r.innerHTML='<input class="n" maxlength="30" autocomplete="off" placeholder="Nome" aria-label="Nome do irmão"><input class="v" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Valor por mês"><button type="button" aria-label="Remover irmão">✕</button>';
+  r.children[0].value=p.name||'';r.children[1].value=p.val??(p.monthly?inp(p.monthly):'');
+  r.children[2].onclick=()=>{r.remove();preview()};$('pps').append(r);return r};
+const ppRead=()=>[...$('pps').children].map(r=>({id:r.dataset.id,name:r.children[0].value.trim(),val:r.children[1].value}));
+function openDebt(d){
+  form={kind:'debt',id:d?.id};$('debtT').textContent=d?'Editar dívida':'Nova dívida';$('xDebt').hidden=!d;$('eDebt').textContent='';
+  $('dName').value=d?.name||'';$('dTotal').value=d?inp(d.total):'';$('dStart').value=d?.start||today().slice(0,7);$('dDue').value=d?.dueDay||'';$('dN').value='';
+  $('pps').replaceChildren();
+  if(d)d.people.filter(p=>!p.off).forEach(ppRow);else{ppRow();ppRow()}
+  preview();if(!$('dDebt').open)$('dDebt').showModal();$('dDebt').scrollTop=0}
+function preview(){
+  const total=cents($('dTotal').value),v=ppRead().map(p=>cents(p.val)).filter(x=>x>0),sum=v.reduce((a,b)=>a+b,0),st=$('dStart').value;
+  let t='';if(total>0&&sum>0&&/^\d{4}-\d\d$/.test(st)){
+    const old=form?.id&&debts.find(x=>x.id===form.id),P=plan({total,start:st,people:ppRead().map(p=>({...p,monthly:cents(p.val)||0}))},old?mine(old.id):[],today());
+    t=P.months.length>=1200?'Com esse valor a dívida não termina em 100 anos.':`Juntos: ${brl(sum)} por mês. Termina em ${mName(P.months.at(-1))}.`}
+  $('prev').textContent=t}
+$('fDebt').oninput=preview;
+$('addP').onclick=()=>ppRow().children[0].focus();
+$('split').onclick=()=>{const total=cents($('dTotal').value),n=parseInt($('dN').value,10),r=[...$('pps').children];
+  if(!(total>0)||!(n>0)||!r.length){$('eDebt').textContent='Preencha o total, os meses e pelo menos um irmão para dividir.';return}
+  const old=form.id?mine(form.id).reduce((a,x)=>a+x.amount,0):0,left=total-old;
+  if(left<=0){$('eDebt').textContent='Não falta nada para dividir.';return}
+  $('eDebt').textContent='';const each=Math.ceil(left/(n*r.length));r.forEach(x=>x.children[1].value=inp(each));preview()};
+$('fDebt').onsubmit=async e=>{e.preventDefault();if(busy)return;
+  const er=t=>$('eDebt').textContent=t,name=$('dName').value.trim(),total=cents($('dTotal').value),start=$('dStart').value,due=$('dDue').value.trim();
+  const ps=ppRead().filter(p=>p.name||p.val.trim());
+  if(!name)return er('Dê um nome para a dívida.');
+  if(!(total>0))return er('Informe o total da dívida, por exemplo 5.000,00.');
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(start))return er('Escolha o primeiro mês.');
+  if(due&&!(/^\d+$/.test(due)&&+due>=1&&+due<=31))return er('O dia do vencimento vai de 1 a 31.');
+  if(!ps.length)return er('Adicione pelo menos um irmão.');
+  for(const p of ps){if(!p.name)return er('Falta o nome de um irmão.');p.monthly=cents(p.val);if(!(p.monthly>0))return er(`Informe quanto ${p.name} paga por mês.`)}
+  if(new Set(ps.map(p=>p.name.toLowerCase())).size<ps.length)return er('Há dois irmãos com o mesmo nome. Diferencie os dois.');
+  const old=debts.find(d=>d.id===form.id),paid=old?mine(old.id):[],sum=paid.reduce((a,x)=>a+x.amount,0);
+  if(total<sum)return er(`Já foram pagos ${brl(sum)}. O total não pode ser menor que isso.`);
+  const people=ps.map(p=>({id:p.id,name:p.name,monthly:p.monthly}));
+  /* quem saiu mas já pagou continua no histórico */
+  if(old)for(const p of old.people)if(!people.some(q=>q.id===p.id)&&paid.some(x=>x.pid===p.id))people.push({...p,off:true});
+  const body={name,total,start,dueDay:due?+due:0,people,at:old?.at||Date.now()};
+  if(plan(body,paid,today()).months.length>=1200)return er('Os valores por mês são baixos demais para esse total.');
+  const id=old?.id||uid();
+  await work($('sDebt'),'eDebt',async()=>{await db.doc('debts/'+id).set(body);sel=id;if(!old)ym=null;$('dDebt').close();draw()})};
+$('new').onclick=$('new0').onclick=()=>{if(debts)openDebt()};
+$('xDebt').onclick=()=>{const d=debts.find(x=>x.id===form.id);if(!d||busy)return;const l=mine(d.id);
+  confirmar(`Excluir "${d.name}"?`,l.length?`Isso apaga ${l.length} ${l.length>1?'pagamentos':'pagamento'} e os comprovantes. Não dá para desfazer.`:'Não dá para desfazer.',async()=>{
+    for(const x of l){await db.doc('pays/'+x.id).delete();await drop(x.files)}
+    await db.doc('debts/'+d.id).delete();$('dDebt').close()})};
+
+/* ---- Pagamento ---- */
+function openPay(pid,m,x){
+  const d=debt(),P=plan(d,mine(d.id),today()),s=P.get(pid,m),p=d.people.find(q=>q.id===pid);if(!s||!p)return;
+  form={kind:'pay',debt:d.id,pid,ym:m,id:x?.id,exp:s.exp,max:P.remain+(x?.amount||0)};
+  $('payT').textContent=p.name;$('payS').textContent=`${mName(m)}, parcela de ${brl(s.exp)}`;
+  $('pVal').value=inp(x?x.amount:s.miss);$('pDate').value=x?.date||today();$('pNote').value=x?.note||'';
+  files=(x?.files||[]).map(f=>({...f,saved:true}));gone=[];$('ePay').textContent='';$('xPay').hidden=!x;
+  $('sPay').textContent=x?'Salvar':'Concluir pagamento';
+  drawFiles();if(!$('dPay').open)$('dPay').showModal();$('dPay').scrollTop=0}
+function drawFiles(){$('files').hidden=!files.length;
+  $('files').innerHTML=files.map((f,i)=>{const src=f.url?`src="${esc(f.url)}"`:`data-f="${esc(f.id)}"`;
+    return`<div>${f.type==='application/pdf'?`<b class="pdf" role="button" tabindex="0" data-pdf="${i}">Abrir PDF</b>`:`<img ${src} data-i="${i}" alt="Comprovante ${i+1}, toque para ampliar">`}<button type="button" data-rm="${i}">Remover</button></div>`}).join('');
+  pinta($('files'));files.forEach(f=>{f.ready=f.id?pega(f.id):Promise.resolve({file:f.file,url:f.url});f.ready.then(x=>f.got=x)})}
+let vendo=null;
+$('files').onclick=e=>{const t=e.target;if(t.dataset.rm){if(busy)return;const[f]=files.splice(+t.dataset.rm,1);if(f.id)gone.push(f);else URL.revokeObjectURL(f.url);drawFiles()}
+  else if(t.dataset.i){vendo=files[+t.dataset.i];$('viewI').src=t.src;$('view').showModal()}
+  else if(t.dataset.pdf){const g=files[+t.dataset.pdf].got;if(g)envia(g.file).catch(()=>$('ePay').textContent='Não consegui abrir o PDF.')}};
+$('viewS').onclick=()=>{if(vendo?.got)envia(vendo.got.file).catch(()=>{})};
+$('pFile').onchange=e=>{let bad='';for(const f of e.target.files){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+    if(!pdf&&!f.type.startsWith('image/')&&!/\.(hei[cf]|jpe?g|png|webp)$/i.test(f.name)){bad='O comprovante precisa ser foto ou PDF.';continue}
+    if(f.size>30*1048576){bad='Arquivo grande demais. O limite é 30 MB.';continue}
+    files.push({file:f,url:URL.createObjectURL(f),type:pdf?'application/pdf':'image/jpeg'})}
+  e.target.value='';$('ePay').textContent=bad;drawFiles()};
+/* Fotos vão reduzidas e em JPEG: cabem muitas e a HEIC do iPhone abre em qualquer lugar */
+async function shrink(f){
+  if(f.type==='application/pdf')return f.file.type===f.type?f.file:new Blob([f.file],{type:f.type});
+  const im=new Image();im.src=f.url;
+  try{await im.decode()}catch{throw{local:'Não consegui abrir essa imagem. Tente um print ou outra foto.'}}
+  const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!b)throw{local:'Não consegui preparar essa imagem. Tente outra foto.'};return b}
+const drop=async l=>{for(const f of l||[])try{await assets.delete(f.id)}catch{}};
+$('fPay').onsubmit=async e=>{e.preventDefault();if(busy)return;
+  const er=t=>$('ePay').textContent=t,amount=cents($('pVal').value),date=$('pDate').value,F=form;
+  if(!(amount>0))return er('Informe o valor pago, por exemplo 250,00.');
+  if(amount>F.max)return er(`Só faltam ${brl(F.max)} da dívida.`);
+  if(!/^\d{4}-\d\d-\d\d$/.test(date))return er('Informe a data do pagamento.');
+  if(date>today())return er('A data do pagamento ainda não chegou.');
+  await work($('sPay'),'ePay',async()=>{
+    for(const f of files)if(!f.id){let r;try{r=await assets.upload(await shrink(f))}catch(x){throw{local:x?.local||(x?.name==='QuotaExceededError'?why(x):'Não consegui guardar o comprovante. Tente de novo, ou remova e anexe depois.')}}
+      f.id=r.id;URL.revokeObjectURL(f.url)}
+    const old=pays.find(x=>x.id===F.id),id=F.id||(F.id=uid());
+    await db.doc('pays/'+id).set({debt:F.debt,pid:F.pid,ym:F.ym,exp:old?old.exp:F.exp,amount,date,note:$('pNote').value.trim(),files:files.map(f=>({id:f.id,type:f.type})),at:old?.at||Date.now(),up:Date.now()});
+    files.forEach(f=>f.saved=true);const g=gone;gone=[];$('dPay').close();drop(g)})};
+$('dPay').addEventListener('close',()=>{/* cancelou: apaga o que subiu e não foi salvo */
+  drop([...files,...gone].filter(f=>f.id&&!f.saved));files=[];gone=[]});
+$('xPay').onclick=()=>{const x=pays.find(p=>p.id===form.id);if(!x||busy)return;
+  confirmar('Excluir este pagamento?',`${brl(x.amount)} volta a ficar em aberto${x.files?.length?' e o comprovante é apagado':''}.`,async()=>{await db.doc('pays/'+x.id).delete();await drop(x.files);$('dPay').close()})};
+
+/* ---- Comum ---- */
+function confirmar(t,p,fn,y='Excluir'){$('askY').textContent=y;$('askT').textContent=t;$('askP').textContent=p;$('eAsk').textContent='';ask=fn;$('dAsk').showModal()}
+$('fAsk').onsubmit=async e=>{e.preventDefault();if(busy)return;await work($('askY'),'eAsk',async()=>{await ask();$('dAsk').close()})};
+async function work(b,err,fn){const t=b.textContent;busy=true;b.disabled=true;b.textContent='Aguarde…';$(err).textContent='';
+  try{await fn();say('')}catch(e){$(err).textContent=e?.local||why(e)}finally{busy=false;b.disabled=false;b.textContent=t}}
+
+/* ---- Backup ---- */
+let bk=null;
+const b64=buf=>{const u=new Uint8Array(buf);let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t)};
+const unb=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+document.addEventListener('click',e=>{if(e.target.closest('[data-bk]'))openBk()});
+async function openBk(){bk=null;$('eBk').textContent='';$('bkGo').disabled=true;$('dBk').showModal();
+  if(!debts?.length){$('bkS').textContent='Ainda não há nada para salvar.';return}
+  $('bkS').textContent='Preparando o arquivo…';
+  try{const ids=[...new Set(pays.flatMap(p=>(p.files||[]).map(f=>f.id)))],parts=['{"app":"contas-irmao","v":1,"em":'+Date.now()+',"debts":'+JSON.stringify(debts)+',"pays":'+JSON.stringify(pays)+',"files":['];let n=0;
+    for(const id of ids){const f=await Loja.get('files',id);if(f)parts.push((n++?',':'')+JSON.stringify({id,type:f.type,at:f.at,b64:b64(f.buf)}))}
+    parts.push(']}');bk={em:Date.now(),file:new File(parts,`contas-irmao-${today()}.json`,{type:'application/json'})};
+    const u=+get('backup');$('bkS').textContent=`${pays.length} ${pays.length===1?'pagamento':'pagamentos'} e ${n} ${n===1?'comprovante':'comprovantes'}, ${(bk.file.size/1048576).toLocaleString('pt-BR',{maximumFractionDigits:1})} MB. ${u?'Último backup em '+new Date(u).toLocaleDateString('pt-BR')+'.':'Nenhum backup feito ainda.'}`;$('bkGo').disabled=false}
+  catch{$('eBk').textContent='Não consegui preparar o backup. Feche e tente de novo.'}}
+$('fBk').onsubmit=async e=>{e.preventDefault();if(!bk)return;
+  try{if(await envia(bk.file)){put('backup',bk.em);$('bkS').textContent='Backup gerado. Confira se o arquivo ficou guardado onde você escolheu.';draw()}}catch{$('eBk').textContent='Não consegui abrir as opções para salvar. Tente de novo.'}};
+/* confere o arquivo inteiro antes de trocar qualquer coisa */
+function valida(o){const S=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x),C=x=>Number.isSafeInteger(x)&&x>=0,M=x=>/^\d{4}-(0[1-9]|1[0-2])$/.test(x),A=Array.isArray;
+  if(o?.app!=='contas-irmao'||o.v!==1||!A(o.debts)||!A(o.pays)||!A(o.files))return false;
+  return o.debts.every(d=>S(d.id)&&typeof d.name==='string'&&C(d.total)&&d.total>0&&M(d.start)&&C(d.dueDay||0)&&A(d.people)&&d.people.every(p=>S(p.id)&&typeof p.name==='string'&&C(p.monthly)))
+    &&o.pays.every(p=>S(p.id)&&S(p.debt)&&S(p.pid)&&M(p.ym)&&C(p.exp)&&C(p.amount)&&/^\d{4}-\d\d-\d\d$/.test(p.date)&&A(p.files||[])&&(p.files||[]).every(f=>S(f.id)))
+    &&o.files.every(f=>S(f.id)&&['image/jpeg','application/pdf'].includes(f.type)&&typeof f.b64==='string')}
+$('bkF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('eBk').textContent='';let o,fl;
+  try{o=JSON.parse(await f.text());if(!valida(o))throw 0;fl=o.files.map(x=>({id:x.id,type:x.type,at:x.at||0,buf:unb(x.b64)}))}catch{$('eBk').textContent='Esse arquivo não é um backup do Contas Irmão, ou está incompleto.';return}
+  confirmar('Restaurar este backup?',`Ele tem ${o.debts.length} ${o.debts.length===1?'dívida':'dívidas'} e ${o.pays.length} ${o.pays.length===1?'pagamento':'pagamentos'}, de ${new Date(o.em).toLocaleDateString('pt-BR')}.${debts.length?' Tudo o que está no app agora será substituído.':''}`,async()=>{
+    await Loja.swap({debts:o.debts,pays:o.pays,files:fl});for(const k in urls)delete urls[k];sel=ym=null;put('backup',o.em);await reload();$('dBk').close()},'Restaurar')};
+
+const casa=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+$('inst').hidden=casa;
+(async()=>{try{
+    await reload();
+    /* sobra de um anexo interrompido: apaga se tiver mais de um dia */
+    const uso=new Set(pays.flatMap(p=>(p.files||[]).map(f=>f.id)));
+    for(const f of await Loja.all('files'))if(!uso.has(f.id)&&Date.now()-f.at>864e5)await Loja.del('files',f.id);
+  }catch{if(!debts){$('load').hidden=true;say('Não consegui abrir os dados. Se estiver na navegação privada, abra numa aba normal.')}}
+  navigator.storage?.persist?.().catch(()=>{})})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* virou o dia com o app aberto: atualiza atrasos */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)reload().catch(()=>{})});
+}
+</script>
+</body>
+</html>
