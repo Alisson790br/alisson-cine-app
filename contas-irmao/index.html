@@ -42,30 +42,31 @@ header{padding-block:calc(14px + env(safe-area-inset-top)) 14px}
 #msg{background:var(--red);color:var(--inv);border-radius:10px;padding:12px 14px;margin-bottom:12px}
 #zero{padding:9vh 0 40px;display:grid;gap:18px;justify-items:start}#zero h2{font-size:38px;line-height:1.05;max-width:12em}#zero p{max-width:32em}
 </style>
-<header class="row"><h1>Contas Irmão</h1><button id="new" hidden>Nova dívida</button></header>
+<header class="row"><h1>Contas Irmão</h1><button id="new" hidden>Nova divisão</button></header>
 <main>
 <div id="msg" role="alert" hidden></div>
 <div id="inst" class="panel" hidden><h2>Instale antes de cadastrar</h2><p style="margin-top:6px">No Safari, toque em Compartilhar e em <b>Adicionar à Tela de Início</b>. Depois abra pelo ícone e cadastre por lá: o que for salvo aqui no navegador não aparece no aplicativo.</p></div>
 <p id="load" class="soft">Carregando suas contas…</p>
 <section id="zero" hidden>
 <h2>Divida a conta e veja quem já pagou</h2>
-<p>Coloque o total da dívida e quanto cada irmão paga por mês. Depois é só marcar cada pagamento e anexar o comprovante.</p>
-<button class="main" id="new0">Cadastrar a dívida</button><button class="txt" data-bk>Tenho um backup para restaurar</button>
+<p>Cadastre as pessoas e o valor de cada mês. Depois é só marcar quem pagou, anexar o comprovante e acompanhar quanto já foi arrecadado.</p>
+<button class="main" id="colar0">Colar divisão pronta</button><button id="new0">Preencher na mão</button><button class="txt" data-bk>Tenho um backup para restaurar</button>
 </section>
 <style>
 .hero{padding-bottom:22px}.hero .big{font-size:clamp(42px,13vw,60px);font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:2px 0 14px}
 .bar{height:16px;border-radius:8px;background:var(--line);overflow:hidden;margin-bottom:8px}.bar i{display:block;height:100%;background:var(--ink)}
 .panel{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px}
-.nav{margin-bottom:6px}.nav h2{text-align:center}.nav button{width:48px;font-size:20px;padding:0}
+.mes{padding:0;overflow:hidden}.mes+.mes{margin-top:-6px}
+.mes .cab{display:block;width:100%;border:0;border-radius:16px;padding:14px 16px;text-align:left;font-weight:500}.mes .cab b{font-size:19px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:4px;margin-top:10px}
+.seg i{font-style:normal;font-size:13px;line-height:1.2;text-align:center;padding:7px 4px;border-radius:6px;border:1.5px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}
+.seg .ok{background:var(--ink);border-color:var(--ink);color:var(--inv);font-weight:700}.seg .late{border-color:var(--red);color:var(--red)}.seg .part{border-style:dashed;border-color:var(--ink);color:var(--ink)}
+.dentro{padding:0 16px 16px}
 .p{border-top:1px solid var(--line);padding-block:14px}.p h3{font-size:18px}
 .row>b,.row>button{flex:none}.panel button.txt{text-align:left;padding-inline:0}
 .pay{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--bg);margin-top:8px;font-weight:500;padding:8px 10px}
 .pay .t{flex:1}.pay img,.pay b.pdf{width:44px;height:44px;border-radius:6px;object-fit:cover;flex:none}
 b.pdf{display:grid;place-items:center;background:var(--red);color:var(--inv);font-size:13px}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th{font-size:14px;font-weight:500;text-align:center;padding:4px 2px}
-.name{position:sticky;left:0;background:var(--card);text-align:left;font-weight:700;max-width:104px;padding-right:10px;overflow:hidden;text-overflow:ellipsis;z-index:1}
-td{padding:2px}td button{width:44px;padding:0;border-color:var(--line);font-size:14px}
-td .ok{background:var(--ink);color:var(--inv);border-color:var(--ink)}td .late,td .part{border-color:var(--red);color:var(--red)}td .now{outline:2px solid var(--ink);outline-offset:1px}
 .foot{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 </style>
 <div id="app" hidden></div>
@@ -78,7 +79,9 @@ form{padding:20px 16px calc(28px + env(safe-area-inset-bottom));display:grid;gap
 form>label,.f{display:grid;gap:5px;font-weight:500}
 input:not([type=file]){width:100%;min-height:48px;border:1.5px solid var(--soft);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px;-webkit-appearance:none;appearance:none}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.pp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,120px) 44px;gap:8px;margin-bottom:8px}.pp button{padding:0;border-color:var(--line)}
+.pp,.pt{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}.pt{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 44px}.pp button,.pt button{padding:0;border-color:var(--line)}
+textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--card);border:1.5px solid var(--soft);border-radius:10px;padding:10px 12px;min-height:120px;resize:vertical}
+details{border:1.5px solid var(--line);border-radius:10px;padding:0 12px}summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}details>div{padding-bottom:12px;display:grid;gap:10px}
 label.file{display:grid;place-items:center;border-style:dashed;position:relative}label.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%}label.file:focus-within{outline:3px solid var(--red)}
 .fs{display:flex;flex-wrap:wrap;gap:10px}.fs div{width:92px;display:grid;gap:4px}.fs img,.fs b.pdf{width:92px;height:92px;border-radius:8px;object-fit:cover}.fs a{color:inherit}.fs button{font-size:14px;padding:0;border:0;text-decoration:underline}
 .err{color:var(--red);font-weight:500}.err:empty{display:none}
@@ -86,15 +89,16 @@ label.file{display:grid;place-items:center;border-style:dashed;position:relative
 #view{width:100vw;height:100dvh;max-height:none;border-radius:0;background:#000;color:#fff;margin:0}#view img{width:100%;height:calc(100dvh - 68px - env(safe-area-inset-top));object-fit:contain;display:block}#view .row{padding:calc(12px + env(safe-area-inset-top)) 16px 12px}#view button{border-color:#fff}
 </style>
 <dialog id="dDebt" aria-labelledby="debtT"><form id="fDebt" novalidate>
-<h2 id="debtT">Nova dívida</h2>
-<label>Nome da dívida<input id="dName" maxlength="60" autocomplete="off" placeholder="Ex.: Empréstimo da casa"></label>
-<label>Total da dívida (R$)<input id="dTotal" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
-<div class="two"><label class="f">Primeiro mês<input id="dStart" type="month"></label><label class="f">Vence no dia<input id="dDue" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Opcional"></label></div>
-<div class="f"><span>Quanto cada um paga por mês</span><div id="pps"></div><button type="button" id="addP">Adicionar irmão</button></div>
-<div class="two" style="align-items:end"><label class="f">Em quantos meses?<input id="dN" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Ex.: 12"></label><button type="button" id="split">Dividir igual</button></div>
+<h2 id="debtT">Nova divisão</h2>
+<details id="cola"><summary>Colar divisão pronta</summary><div><label class="f" for="dTxt">Cole a mensagem com as pessoas, as datas e os valores</label><textarea id="dTxt"></textarea><p class="soft" id="colaS" aria-live="polite"></p></div></details>
+<label>Nome da divisão<input id="dName" maxlength="60" autocomplete="off" placeholder="Ex.: Parcelas da geladeira"></label>
+<label>Total da dívida (R$)<input id="dTotal" inputmode="decimal" autocomplete="off" placeholder="Opcional, para conferir"></label>
+<div class="f"><span>Quem vai pagar</span><div id="pps"></div><button type="button" id="addP">Adicionar pessoa</button></div>
+<div class="f"><span>Vencimento e valor de cada pessoa</span><div id="pts"></div><button type="button" id="addT">Adicionar parcela</button></div>
+<details id="igual"><summary>Gerar parcelas iguais pelo total</summary><div><div class="two"><label class="f">Primeira parcela<input id="gD" type="date"></label><label class="f">Quantas?<input id="gN" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Ex.: 12"></label></div><button type="button" id="split">Gerar parcelas</button></div></details>
 <p id="prev" class="soft" aria-live="polite"></p>
 <p class="err" id="eDebt" role="alert"></p>
-<div class="acts"><button class="main" id="sDebt">Salvar</button><button type="button" data-close>Cancelar</button><button type="button" class="bad" id="xDebt">Excluir dívida</button></div>
+<div class="acts"><button class="main" id="sDebt">Salvar</button><button type="button" data-close>Cancelar</button><button type="button" class="bad" id="xDebt">Excluir divisão</button></div>
 </form></dialog>
 <dialog id="dPay" aria-labelledby="payT"><form id="fPay" novalidate>
 <div><h2 id="payT"></h2><p class="soft" id="payS"></p></div>
@@ -125,29 +129,28 @@ function cents(s){s=String(s).replace(/R\$|\s/g,'');
   if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
   else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
   return /^\d+(\.\d{0,2})?$|^\.\d{1,2}$/.test(s)?Math.round(parseFloat(s)*100):NaN}
-function dueOf(debt,ym){const[y,m]=ym.split('-').map(Number),last=new Date(y,m,0).getDate();return ym+'-'+p2(Math.min(debt.dueDay||last,last))}
-/* Monta as parcelas. Mês que já tem pagamento guarda o valor combinado na época;
-   mudar o valor mensal depois só mexe nos meses em aberto. A última parcela é só o que sobra. */
+const dataOk=d=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return false;const[y,m,x]=d.split('-').map(Number),t=new Date(y,m-1,x);return y>2000&&t.getMonth()===m-1&&t.getDate()===x};
+/* Cada parcela tem vencimento e um valor igual para todos. O mês identifica a parcela.
+   Quem saiu da divisão só aparece nos meses em que pagou. */
 function plan(debt,pays,now){
-  const slots={},key=(p,m)=>p+'|'+m;let paid=0,first=debt.start,last='';
-  for(const x of [...pays].sort((a,b)=>(a.at||0)-(b.at||0))){
-    const k=key(x.pid,x.ym),s=slots[k]??={pid:x.pid,ym:x.ym,exp:x.exp,paid:0,pays:[]};
-    s.paid+=x.amount;s.pays.push(x);paid+=x.amount;if(x.ym<first)first=x.ym;if(x.ym>last)last=x.ym}
-  let left=debt.total;for(const s of Object.values(slots))left-=Math.max(s.exp,s.paid);left=Math.max(0,left);
-  const act=debt.people.filter(p=>!p.off&&p.monthly>0),months=[];
-  for(let i=0;i<1200;i++){const ym=addM(first,i);
-    if(left<=0&&ym>last&&(months.length))break;
-    if(!act.length&&ym>last)break;
-    if(ym>=debt.start&&left>0){const open=act.filter(p=>!slots[key(p.id,ym)]),sum=open.reduce((a,p)=>a+p.monthly,0);
-      let give=Math.min(left,sum),rest=give;
-      open.forEach((p,j)=>{const v=sum<=left?p.monthly:j===open.length-1?rest:Math.min(rest,Math.round(give*p.monthly/sum));rest-=v;
-        if(v>0)slots[key(p.id,ym)]={pid:p.id,ym,exp:v,paid:0,pays:[]}});
-      left-=give}
-    months.push(ym)}
-  const remain=Math.max(0,debt.total-paid);
-  for(const s of Object.values(slots)){s.miss=Math.min(remain,Math.max(0,s.exp-s.paid));
-    s.st=!s.miss?'ok':dueOf(debt,s.ym)<now?'late':s.paid?'part':'open'}
-  return{slots,months,paid,remain,get:(p,m)=>slots[key(p,m)]}}
+  const parts=[...debt.parts].sort((a,b)=>a.due<b.due?-1:1).map(t=>{const ym=t.due.slice(0,7),slots=[];
+    for(const p of debt.people){const l=pays.filter(x=>x.pid===p.id&&x.ym===ym).sort((a,b)=>a.at-b.at),paid=l.reduce((a,x)=>a+x.amount,0);
+      if(p.off&&!l.length)continue;const miss=p.off?0:Math.max(0,t.each-paid);
+      slots.push({p,ym,due:t.due,exp:t.each,paid,miss,pays:l,st:!miss?'ok':t.due<now?'late':paid?'part':'open'})}
+    const got=slots.reduce((a,s)=>a+s.paid,0),miss=slots.reduce((a,s)=>a+s.miss,0);
+    return{ym,due:t.due,each:t.each,slots,got,miss,total:got+miss}});
+  const sum=k=>parts.reduce((a,t)=>a+t[k],0);
+  return{parts,paid:sum('got'),remain:sum('miss'),total:sum('total'),of:p=>parts.flatMap(t=>t.slots.filter(s=>s.p.id===p))}}
+/* Lê a mensagem do WhatsApp: pessoas, datas, valor de cada um e total geral */
+function ler(txt){const t=txt.replace(/[*_~\u200e\u200f]/g,'').replace(/\u00a0/g,' '),o={people:[],parts:[],bad:[]};
+  const pe=t.match(/(?:pessoas|participantes|irm[ãa]os)\s*(?:\(\d+\))?\s*:\s*(.+)/i);
+  if(pe)o.people=[...new Set(pe[1].split(/\s*[,;]\s*|\s+e\s+/).map(x=>x.replace(/[.\s]+$/,'').trim()).filter(Boolean))];
+  for(const m of t.matchAll(/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})[^\d\n]*?R\$\s*(\d[\d.]*(?:,\d{1,2})?)/g)){
+    const due=(m[3].length===2?'20':'')+m[3]+'-'+p2(+m[2])+'-'+p2(+m[1]),each=cents(m[4].replace(/\.$/,''));
+    if(dataOk(due)&&each>0)o.parts.push({due,each});else o.bad.push(m[0].trim())}
+  const g=t.match(/total\s+geral[^\d\n]*(\d[\d.]*(?:,\d{1,2})?)/i);if(g)o.total=cents(g[1]);
+  const n=t.split('\n').map(x=>x.replace(/^[^\p{L}]+/u,'').trim()).find(x=>x&&!/[:\d]/.test(x));if(n)o.name=n.slice(0,60);
+  return o}
 </script>
 <script>
 /* ---- Guarda tudo neste aparelho (IndexedDB). Nada sai daqui. ---- */
@@ -195,92 +198,97 @@ function draw(){
   $('load').hidden=true;$('zero').hidden=!!debts.length;$('new').hidden=!debts.length;$('app').hidden=!debts.length;
   if(!debts.length)return;
   if(!debt()){sel=debts[0].id;ym=null}
-  const d=debt(),now=today(),P=plan(d,mine(d.id),now),end=P.months.at(-1),cur=now.slice(0,7);
-  if(!ym||!P.months.includes(ym))ym=cur<P.months[0]?P.months[0]:cur>end?end:cur;
-  const i=P.months.indexOf(ym),ppl=d.people.filter(p=>!p.off||mine(d.id).some(x=>x.pid===p.id));
-  const rows=ppl.map(p=>({p,s:P.get(p.id,ym)})).filter(r=>r.s),got=rows.reduce((a,r)=>a+r.s.paid,0),exp=rows.reduce((a,r)=>a+r.s.exp,0);
-  const pct=Math.min(100,P.paid/d.total*100),y=ym.slice(0,4),cols=P.months.filter(m=>m.startsWith(y));
-  const lateOf=p=>Object.values(P.slots).filter(s=>s.pid===p.id&&s.st==='late').sort((a,b)=>a.ym<b.ym?-1:1);
+  const d=debt(),now=today(),P=plan(d,mine(d.id),now),yms=P.parts.map(t=>t.ym);
+  /* abre a primeira parcela que ainda falta receber */
+  if(ym!=='-'&&!yms.includes(ym))ym=(P.parts.find(t=>t.miss)||P.parts.at(-1)).ym;
+  const pct=P.total?Math.min(100,P.paid/P.total*100):0;
   const thumb=r=>r.type==='application/pdf'?'<b class="pdf">PDF</b>':`<img data-f="${esc(r.id)}" alt="">`;
+  const lin=s=>`<div class="p"><div class="row"><div><h3>${esc(s.p.name)}</h3><p class="num ${s.st==='late'?'red':'soft'}">${
+    s.st==='ok'?'Concluído':s.paid?`Falta ${brl(s.miss)}${s.st==='late'?', atrasado':''}`:`${brl(s.miss)}${s.st==='late'?', atrasado':''}`}</p></div>
+    ${s.miss?`<button class="main" data-pay="${esc(s.p.id)}">${s.paid?'Pagar resto':'Marcar pago'}</button>`:`<b class="num">${brl(s.paid)}</b>`}</div>
+    ${s.pays.map(x=>`<button class="pay" data-open="${esc(x.id)}"><span class="t num">${brl(x.amount)} em ${dBR(x.date)}<br><span class="soft">${x.files?.length?(x.files.length>1?x.files.length+' comprovantes':'Ver comprovante'):'Anexar comprovante'}${x.note?' · '+esc(x.note):''}</span></span>${x.files?.length?thumb(x.files[0]):''}</button>`).join('')}</div>`;
   $('app').innerHTML=`
   ${debts.length>1?`<div class="chips">${debts.map(x=>`<button data-sel="${esc(x.id)}" aria-pressed="${x.id===sel}">${esc(x.name)}</button>`).join('')}</div>`:''}
   <section class="hero"><div class="row"><h2>${esc(d.name)}</h2><button data-edit>Editar</button></div>
-  <p class="soft">${P.remain?'Falta pagar':'Dívida quitada'}</p><p class="big num">${brl(P.remain)}</p>
+  <p class="soft">${P.remain?'Já arrecadado':'Tudo arrecadado'}</p><p class="big num">${brl(P.paid)}</p>
   <div class="bar"><i style="width:${pct}%"></i></div>
-  <p class="num">${brl(P.paid)} pagos de ${brl(d.total)}${P.remain?`. Termina em ${mName(end)}.`:'.'}</p></section>
-  <section class="panel"><div class="row nav"><button data-go="-1" aria-label="Mês anterior" ${i<=0?'disabled':''}>‹</button><div><h2>${mName(ym)}</h2><p class="soft num" style="text-align:center">${brl(got)} de ${brl(exp)}</p></div><button data-go="1" aria-label="Próximo mês" ${i>=P.months.length-1?'disabled':''}>›</button></div>
-  ${rows.map(({p,s})=>`<div class="p"><div class="row"><div><h3>${esc(p.name)}</h3><p class="num ${s.st==='late'?'red':'soft'}">${
-    s.st==='ok'?(s.paid?'Concluído':'Nada a pagar'):s.paid?`Falta ${brl(s.miss)}${s.st==='late'?', atrasado':''}`:`${brl(s.miss)}, ${s.st==='late'?'venceu':'vence'} ${dBR(dueOf(d,ym)).slice(0,5)}`}</p></div>
-    ${s.miss?`<button class="main" data-pay="${esc(p.id)}">${s.paid?'Pagar resto':'Marcar pago'}</button>`:s.paid?`<b class="num">${brl(s.paid)}</b>`:''}</div>
-    ${s.pays.map(x=>`<button class="pay" data-open="${esc(x.id)}"><span class="t num">${brl(x.amount)} em ${dBR(x.date)}<br><span class="soft">${x.files?.length?(x.files.length>1?x.files.length+' comprovantes':'Ver comprovante'):'Anexar comprovante'}${x.note?' · '+esc(x.note):''}</span></span>${x.files?.length?thumb(x.files[0]):''}</button>`).join('')}</div>`).join('')||'<p class="p soft">Ninguém tem parcela neste mês.</p>'}</section>
-  <section class="panel"><h2>Quanto cada um já pagou</h2>${ppl.map(p=>{const t=mine(d.id).filter(x=>x.pid===p.id).reduce((a,x)=>a+x.amount,0),l=lateOf(p);
-    return`<div class="p row"><div><h3>${esc(p.name)}</h3><p class="soft num">${p.off?'Saiu da divisão':brl(p.monthly)+' por mês'}</p>${l.length?`<button class="txt red num" data-ym="${l[0].ym}">Deve ${brl(l.reduce((a,s)=>a+s.miss,0))} de ${l.length} ${l.length>1?'meses':'mês'}</button>`:''}</div><b class="num" style="font-size:20px">${brl(t)}</b></div>`}).join('')}</section>
-  <section class="panel"><h2 style="margin-bottom:10px">Quadro de ${y}</h2><div class="scroll" id="board"><table><thead><tr><th class="name"></th>${cols.map(m=>`<th>${MES[+m.slice(5)-1].slice(0,3)}</th>`).join('')}</tr></thead><tbody>${ppl.map(p=>`<tr><th class="name" scope="row">${esc(p.name)}</th>${cols.map(m=>{const s=P.get(p.id,m);if(!s)return'<td></td>';
-    const L={ok:['✓','concluído'],late:['!','atrasado'],part:['½','pago em parte'],open:['','a pagar']}[s.st];
-    return`<td><button class="${s.st}${m===ym?' now':''}" data-ym="${m}" aria-label="${esc(p.name)}, ${mName(m)}: ${L[1]}">${L[0]}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="soft" style="font-size:14px;margin-top:8px">✓ concluído, ½ pago em parte, ! atrasado. Toque para abrir o mês.</p></section>
-  <div class="foot"><button data-copy>Copiar resumo do mês</button><button data-bk>Backup</button></div><p class="${bkVelho()?'red':'soft'}" style="padding-bottom:48px">${bkVelho()?'Faça um backup: há pagamentos que só existem neste iPhone.':'Backup em dia.'}</p>`;
+  <p class="num">${P.remain?`Faltam ${brl(P.remain)} de ${brl(P.total)}.`:`Total de ${brl(P.total)}.`}</p></section>
+  <h2 style="margin-bottom:10px">Arrecadado por mês</h2>
+  ${P.parts.map(t=>{const on=t.ym===ym,late=t.slots.some(s=>s.st==='late');return`<section class="panel mes" data-mes="${t.ym}"><button class="cab" data-ym="${t.ym}" aria-expanded="${on}">
+    <span class="row"><b>${mName(t.ym)}</b><b class="num">${brl(t.got)}</b></span>
+    <span class="row num soft"><span class="${late?'red':''}">${!t.miss?'Completo':(late?'Venceu ':'Vence ')+dBR(t.due).slice(0,5)}, ${brl(t.each)} cada</span><span style="flex:none">de ${brl(t.total)}</span></span>
+    <span class="seg">${t.slots.map(s=>`<i class="${s.st}" aria-label="${esc(s.p.name)}: ${{ok:'pago',late:'atrasado',part:'pago em parte',open:'a pagar'}[s.st]}">${esc(s.p.name)}</i>`).join('')}</span></button>
+    ${on?`<div class="dentro">${t.slots.map(lin).join('')}<button data-copy>Copiar resumo do mês</button></div>`:''}</section>`}).join('')}
+  <section class="panel"><h2>Quanto cada um já pagou</h2>${d.people.map(p=>{const l=P.of(p.id),t=l.reduce((a,s)=>a+s.paid,0);if(p.off&&!t)return'';const a=l.filter(s=>s.st==='late');
+    return`<div class="p"><div class="row"><div><h3>${esc(p.name)}</h3><p class="soft num">${p.off?'Saiu da divisão':`de ${brl(l.reduce((a,s)=>a+s.paid+s.miss,0))}`}</p></div><b class="num" style="font-size:20px">${brl(t)}</b></div>${a.length?`<button class="txt red num" data-ym="${a[0].ym}">${brl(a.reduce((x,s)=>x+s.miss,0))} em atraso</button>`:''}</div>`}).join('')}</section>
+  <div class="foot"><button data-div>Copiar divisão</button><button data-bk>Backup</button></div><p class="${bkVelho()?'red':'soft'}" style="padding-bottom:48px">${bkVelho()?'Faça um backup: há pagamentos que só existem neste iPhone.':pays.length?'Backup em dia.':''}</p>`;
   pinta($('app'));
-  const nowCell=$('board').querySelector('.now');if(nowCell)$('board').scrollLeft=nowCell.parentNode.offsetLeft-160;
 }
 $('app').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
   if(a.sel){sel=a.sel;ym=null;draw()}
   else if('edit'in a)openDebt(debt());
-  else if(a.go){ym=addM(ym,+a.go);draw();$('app').querySelector(`[data-go="${a.go}"]`).focus({preventScroll:true})}
-  else if(a.ym){ym=a.ym;draw();$('app').querySelector('.nav').scrollIntoView({block:'start'})}
+  else if(a.ym){const no=a.ym===ym&&b.classList.contains('cab');ym=no?'-':a.ym;draw();
+    const c=$('app').querySelector(`[data-mes="${a.ym}"]`);c.querySelector('.cab').focus({preventScroll:true});if(!no)c.scrollIntoView({block:'nearest'});if(!b.classList.contains('cab'))c.scrollIntoView({block:'start'})}
   else if(a.pay)openPay(a.pay,ym);
   else if(a.open){const x=pays.find(p=>p.id===a.open);if(x)openPay(x.pid,x.ym,x)}
-  else if('copy'in a){const d=debt(),P=plan(d,mine(d.id),today());
-    const t=[`*${d.name}*, ${mName(ym)}`,...d.people.map(p=>[p,P.get(p.id,ym)]).filter(r=>r[1]).map(([p,s])=>`${p.name}: ${s.miss?(s.paid?'pagou '+brl(s.paid)+', falta ':'falta ')+brl(s.miss)+(s.st==='late'?' (atrasado)':''):s.paid?'pagou '+brl(s.paid):'nada a pagar'}`),`Falta da dívida: ${brl(P.remain)}`].join('\n');
-    try{await navigator.clipboard.writeText(t);b.textContent='Copiado, é só colar'}catch{b.textContent='Não consegui copiar'}}
+  else if('copy'in a||'div'in a){const d=debt(),P=plan(d,mine(d.id),today()),ps=d.people.filter(p=>!p.off),t=P.parts.find(x=>x.ym===ym),nomes=ps.map(p=>p.name);
+    const txt='copy'in a?[`*${d.name}*`,`🗓️ *${dBR(t.due)}* — ${brl(t.each)} cada`,'',...t.slots.map(s=>`${s.miss?(s.st==='late'?'🔴':'⏳'):'✅'} ${s.p.name}: ${s.miss?(s.paid?`pagou ${brl(s.paid)}, falta ${brl(s.miss)}`:s.st==='late'?'atrasado':'falta pagar'):'pagou '+brl(s.paid)}`),'',`💰 Arrecadado: ${brl(t.got)} de ${brl(t.total)}`]
+      :[`📋 *${d.name}*`,`👥 *Pessoas:* ${nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes.at(-1):nomes[0]}`,'',...P.parts.map(t=>`🗓️ *${dBR(t.due)}* — ${brl(t.each)} cada`),'',`💰 *Total por pessoa:* ${brl(P.parts.reduce((a,t)=>a+t.each,0))}`,`_(Valor total geral: ${brl(d.total||P.total)})_`];
+    const old=b.textContent;try{await navigator.clipboard.writeText(txt.join('\n').replace(/\u00a0/g,' '));b.textContent='Copiado, é só colar'}catch{b.textContent='Não consegui copiar'}setTimeout(()=>b.textContent=old,2500)}
 };
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>{if(!busy)b.closest('dialog').close()};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 
 /* ---- Dívida ---- */
-const ppRow=(p={})=>{const r=document.createElement('div');r.className='pp';r.dataset.id=p.id||uid();
-  r.innerHTML='<input class="n" maxlength="30" autocomplete="off" placeholder="Nome" aria-label="Nome do irmão"><input class="v" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Valor por mês"><button type="button" aria-label="Remover irmão">✕</button>';
-  r.children[0].value=p.name||'';r.children[1].value=p.val??(p.monthly?inp(p.monthly):'');
-  r.children[2].onclick=()=>{r.remove();preview()};$('pps').append(r);return r};
-const ppRead=()=>[...$('pps').children].map(r=>({id:r.dataset.id,name:r.children[0].value.trim(),val:r.children[1].value}));
-function openDebt(d){
-  form={kind:'debt',id:d?.id};$('debtT').textContent=d?'Editar dívida':'Nova dívida';$('xDebt').hidden=!d;$('eDebt').textContent='';
-  $('dName').value=d?.name||'';$('dTotal').value=d?inp(d.total):'';$('dStart').value=d?.start||today().slice(0,7);$('dDue').value=d?.dueDay||'';$('dN').value='';
-  $('pps').replaceChildren();
-  if(d)d.people.filter(p=>!p.off).forEach(ppRow);else{ppRow();ppRow()}
-  preview();if(!$('dDebt').open)$('dDebt').showModal();$('dDebt').scrollTop=0}
-function preview(){
-  const total=cents($('dTotal').value),v=ppRead().map(p=>cents(p.val)).filter(x=>x>0),sum=v.reduce((a,b)=>a+b,0),st=$('dStart').value;
-  let t='';if(total>0&&sum>0&&/^\d{4}-\d\d$/.test(st)){
-    const old=form?.id&&debts.find(x=>x.id===form.id),P=plan({total,start:st,people:ppRead().map(p=>({...p,monthly:cents(p.val)||0}))},old?mine(old.id):[],today());
-    t=P.months.length>=1200?'Com esse valor a dívida não termina em 100 anos.':`Juntos: ${brl(sum)} por mês. Termina em ${mName(P.months.at(-1))}.`}
-  $('prev').textContent=t}
-$('fDebt').oninput=preview;
+const linha=(box,cls,html)=>{const r=document.createElement('div');r.className=cls;r.innerHTML=html;r.lastElementChild.onclick=()=>{r.remove();preview()};$(box).append(r);return r};
+const ppRow=(p={})=>{const r=linha('pps','pp','<input maxlength="30" autocomplete="off" placeholder="Nome" aria-label="Nome da pessoa"><button type="button" aria-label="Remover pessoa">✕</button>');r.dataset.id=p.id||uid();r.children[0].value=p.name||'';return r};
+const ptRow=(t={})=>{const r=linha('pts','pt','<input type="date" aria-label="Vencimento"><input inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Valor de cada pessoa"><button type="button" aria-label="Remover parcela">✕</button>');r.children[0].value=t.due||'';r.children[1].value=t.each?inp(t.each):'';return r};
+const ppRead=()=>[...$('pps').children].map(r=>({id:r.dataset.id,name:r.children[0].value.trim()})).filter(p=>p.name);
+const ptRead=()=>[...$('pts').children].map(r=>({due:r.children[0].value,val:r.children[1].value.trim(),each:cents(r.children[1].value)})).filter(t=>t.due||t.val);
+/* mesma data no mês seguinte, respeitando meses curtos */
+const mais=(due,k)=>{const ym=addM(due.slice(0,7),k),[y,m]=ym.split('-').map(Number);return ym+'-'+p2(Math.min(+due.slice(8),new Date(y,m,0).getDate()))};
+function openDebt(d,cola){
+  form={kind:'debt',id:d?.id};$('debtT').textContent=d?'Editar divisão':'Nova divisão';$('xDebt').hidden=!d;$('eDebt').textContent='';
+  $('cola').hidden=!!d;$('cola').open=!!cola;$('igual').open=false;$('dTxt').value='';$('colaS').textContent='';
+  $('dName').value=d?.name||'';$('dTotal').value=d?.total?inp(d.total):'';$('gD').value='';$('gN').value='';
+  $('pps').replaceChildren();$('pts').replaceChildren();
+  if(d){d.people.filter(p=>!p.off).forEach(ppRow);d.parts.forEach(ptRow)}else{ppRow();ppRow();ptRow()}
+  preview();if(!$('dDebt').open)$('dDebt').showModal();$('dDebt').scrollTop=0;if(cola)$('dTxt').focus()}
+/* arredondamento: até 1 centavo por pessoa em cada parcela é normal */
+function difere(total,soma,np,nt){const x=soma-total;return!total||!x?'':Math.abs(x)<=np*nt?` São ${brl(Math.abs(x))} a ${x>0?'mais':'menos'} que o total da dívida, por arredondamento.`:` Atenção: são ${brl(Math.abs(x))} a ${x>0?'mais':'menos'} que o total da dívida.`}
+function preview(){const n=ppRead().length,l=ptRead().filter(t=>t.each>0),um=l.reduce((a,t)=>a+t.each,0),tot=cents($('dTotal').value);
+  $('prev').textContent=n&&l.length?`${n} ${n===1?'pessoa':'pessoas'}, ${l.length} ${l.length===1?'parcela':'parcelas'}. Cada um paga ${brl(um)} ao todo e o grupo junta ${brl(um*n)}.${difere(tot>0?tot:0,um*n,n,l.length)}`:''}
+$('fDebt').oninput=e=>{if(e.target.id!=='dTxt')preview()};
+$('dTxt').oninput=()=>{const t=$('dTxt').value;if(!t.trim()){$('colaS').textContent='';return}const o=ler(t);
+  if(!o.parts.length){$('colaS').textContent='Não achei parcelas. Cada linha precisa de data e valor, como 13/01/2027 — R$ 96,08.';return}
+  if(o.name)$('dName').value=o.name;$('dTotal').value=o.total>0?inp(o.total):'';
+  if(o.people.length){$('pps').replaceChildren();o.people.forEach(name=>ppRow({name}))}
+  $('pts').replaceChildren();o.parts.forEach(ptRow);preview();
+  $('colaS').textContent=`Encontrei ${o.people.length} ${o.people.length===1?'pessoa':'pessoas'} e ${o.parts.length} ${o.parts.length===1?'parcela':'parcelas'}. Confira abaixo e salve.${o.people.length?'':' Preencha os nomes.'}${o.bad.length?' Não entendi: '+o.bad.join('; ')+'.':''}`};
 $('addP').onclick=()=>ppRow().children[0].focus();
-$('split').onclick=()=>{const total=cents($('dTotal').value),n=parseInt($('dN').value,10),r=[...$('pps').children];
-  if(!(total>0)||!(n>0)||!r.length){$('eDebt').textContent='Preencha o total, os meses e pelo menos um irmão para dividir.';return}
-  const old=form.id?mine(form.id).reduce((a,x)=>a+x.amount,0):0,left=total-old;
-  if(left<=0){$('eDebt').textContent='Não falta nada para dividir.';return}
-  $('eDebt').textContent='';const each=Math.ceil(left/(n*r.length));r.forEach(x=>x.children[1].value=inp(each));preview()};
+$('addT').onclick=()=>{const l=ptRead().at(-1);const r=ptRow(l&&dataOk(l.due)?{due:mais(l.due,1),each:l.each>0?l.each:0}:{});r.children[1].focus();preview()};
+$('split').onclick=()=>{const er=t=>$('eDebt').textContent=t,total=cents($('dTotal').value),n=parseInt($('gN').value,10),d=$('gD').value,np=ppRead().length;
+  if(!(total>0)||!(n>0)||!np||!dataOk(d))return er('Para gerar, preencha o total da dívida, as pessoas, a primeira data e a quantidade.');
+  const old=form.id&&mine(form.id).length;if(old)return er('Já há pagamentos nesta divisão. Altere as parcelas uma a uma.');
+  er('');const each=Math.ceil(total/(n*np));$('pts').replaceChildren();for(let i=0;i<n;i++)ptRow({due:mais(d,i),each});$('igual').open=false;preview()};
 $('fDebt').onsubmit=async e=>{e.preventDefault();if(busy)return;
-  const er=t=>$('eDebt').textContent=t,name=$('dName').value.trim(),total=cents($('dTotal').value),start=$('dStart').value,due=$('dDue').value.trim();
-  const ps=ppRead().filter(p=>p.name||p.val.trim());
-  if(!name)return er('Dê um nome para a dívida.');
-  if(!(total>0))return er('Informe o total da dívida, por exemplo 5.000,00.');
-  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(start))return er('Escolha o primeiro mês.');
-  if(due&&!(/^\d+$/.test(due)&&+due>=1&&+due<=31))return er('O dia do vencimento vai de 1 a 31.');
-  if(!ps.length)return er('Adicione pelo menos um irmão.');
-  for(const p of ps){if(!p.name)return er('Falta o nome de um irmão.');p.monthly=cents(p.val);if(!(p.monthly>0))return er(`Informe quanto ${p.name} paga por mês.`)}
-  if(new Set(ps.map(p=>p.name.toLowerCase())).size<ps.length)return er('Há dois irmãos com o mesmo nome. Diferencie os dois.');
-  const old=debts.find(d=>d.id===form.id),paid=old?mine(old.id):[],sum=paid.reduce((a,x)=>a+x.amount,0);
-  if(total<sum)return er(`Já foram pagos ${brl(sum)}. O total não pode ser menor que isso.`);
-  const people=ps.map(p=>({id:p.id,name:p.name,monthly:p.monthly}));
+  const er=t=>$('eDebt').textContent=t,name=$('dName').value.trim(),tv=$('dTotal').value.trim(),total=tv?cents(tv):0,ps=ppRead(),ts=ptRead();
+  if(!name)return er('Dê um nome para a divisão.');
+  if(tv&&!(total>0))return er('Confira o total da dívida, por exemplo 1.780,87.');
+  if(!ps.length)return er('Adicione pelo menos uma pessoa.');
+  if(new Set(ps.map(p=>p.name.toLowerCase())).size<ps.length)return er('Há duas pessoas com o mesmo nome. Diferencie as duas.');
+  if(!ts.length)return er('Adicione pelo menos uma parcela.');
+  for(const t of ts){if(!dataOk(t.due))return er('Falta a data de uma parcela.');if(!(t.each>0))return er(`Confira o valor da parcela de ${dBR(t.due)}.`)}
+  ts.sort((a,b)=>a.due<b.due?-1:1);
+  for(let i=1;i<ts.length;i++)if(ts[i].due.slice(0,7)===ts[i-1].due.slice(0,7))return er(`Há duas parcelas em ${mName(ts[i].due.slice(0,7))}. Junte as duas em uma só.`);
+  const old=debts.find(d=>d.id===form.id),paid=old?mine(old.id):[],falta=paid.find(x=>!ts.some(t=>t.due.startsWith(x.ym)));
+  if(falta)return er(`${mName(falta.ym)} já tem pagamento registrado, então a parcela precisa continuar nesse mês.`);
+  const people=ps.map(p=>({id:p.id,name:p.name}));
   /* quem saiu mas já pagou continua no histórico */
   if(old)for(const p of old.people)if(!people.some(q=>q.id===p.id)&&paid.some(x=>x.pid===p.id))people.push({...p,off:true});
-  const body={name,total,start,dueDay:due?+due:0,people,at:old?.at||Date.now()};
-  if(plan(body,paid,today()).months.length>=1200)return er('Os valores por mês são baixos demais para esse total.');
-  const id=old?.id||uid();
+  const id=old?.id||uid(),body={name,total,people,parts:ts.map(t=>({due:t.due,each:t.each})),at:old?.at||Date.now()};
   await work($('sDebt'),'eDebt',async()=>{await db.doc('debts/'+id).set(body);sel=id;if(!old)ym=null;$('dDebt').close();draw()})};
-$('new').onclick=$('new0').onclick=()=>{if(debts)openDebt()};
+$('new').onclick=()=>openDebt();$('new0').onclick=()=>debts&&openDebt();$('colar0').onclick=()=>debts&&openDebt(null,true);
 $('xDebt').onclick=()=>{const d=debts.find(x=>x.id===form.id);if(!d||busy)return;const l=mine(d.id);
   confirmar(`Excluir "${d.name}"?`,l.length?`Isso apaga ${l.length} ${l.length>1?'pagamentos':'pagamento'} e os comprovantes. Não dá para desfazer.`:'Não dá para desfazer.',async()=>{
     for(const x of l){await db.doc('pays/'+x.id).delete();await drop(x.files)}
@@ -288,9 +296,9 @@ $('xDebt').onclick=()=>{const d=debts.find(x=>x.id===form.id);if(!d||busy)return
 
 /* ---- Pagamento ---- */
 function openPay(pid,m,x){
-  const d=debt(),P=plan(d,mine(d.id),today()),s=P.get(pid,m),p=d.people.find(q=>q.id===pid);if(!s||!p)return;
-  form={kind:'pay',debt:d.id,pid,ym:m,id:x?.id,exp:s.exp,max:P.remain+(x?.amount||0)};
-  $('payT').textContent=p.name;$('payS').textContent=`${mName(m)}, parcela de ${brl(s.exp)}`;
+  const d=debt(),s=plan(d,mine(d.id),today()).parts.find(t=>t.ym===m)?.slots.find(q=>q.p.id===pid);if(!s)return;
+  form={kind:'pay',debt:d.id,pid,ym:m,id:x?.id,max:Math.max(s.miss+(x?.amount||0),x?.amount||0)};
+  $('payT').textContent=s.p.name;$('payS').textContent=`${mName(m)}, parcela de ${brl(s.exp)}`;
   $('pVal').value=inp(x?x.amount:s.miss);$('pDate').value=x?.date||today();$('pNote').value=x?.note||'';
   files=(x?.files||[]).map(f=>({...f,saved:true}));gone=[];$('ePay').textContent='';$('xPay').hidden=!x;
   $('sPay').textContent=x?'Salvar':'Concluir pagamento';
@@ -322,14 +330,14 @@ const drop=async l=>{for(const f of l||[])try{await assets.delete(f.id)}catch{}}
 $('fPay').onsubmit=async e=>{e.preventDefault();if(busy)return;
   const er=t=>$('ePay').textContent=t,amount=cents($('pVal').value),date=$('pDate').value,F=form;
   if(!(amount>0))return er('Informe o valor pago, por exemplo 250,00.');
-  if(amount>F.max)return er(`Só faltam ${brl(F.max)} da dívida.`);
+  if(amount>F.max)return er(`Faltam só ${brl(F.max)} nesta parcela. Para adiantar, registre no próximo mês.`);
   if(!/^\d{4}-\d\d-\d\d$/.test(date))return er('Informe a data do pagamento.');
   if(date>today())return er('A data do pagamento ainda não chegou.');
   await work($('sPay'),'ePay',async()=>{
     for(const f of files)if(!f.id){let r;try{r=await assets.upload(await shrink(f))}catch(x){throw{local:x?.local||(x?.name==='QuotaExceededError'?why(x):'Não consegui guardar o comprovante. Tente de novo, ou remova e anexe depois.')}}
       f.id=r.id;URL.revokeObjectURL(f.url)}
     const old=pays.find(x=>x.id===F.id),id=F.id||(F.id=uid());
-    await db.doc('pays/'+id).set({debt:F.debt,pid:F.pid,ym:F.ym,exp:old?old.exp:F.exp,amount,date,note:$('pNote').value.trim(),files:files.map(f=>({id:f.id,type:f.type})),at:old?.at||Date.now(),up:Date.now()});
+    await db.doc('pays/'+id).set({debt:F.debt,pid:F.pid,ym:F.ym,amount,date,note:$('pNote').value.trim(),files:files.map(f=>({id:f.id,type:f.type})),at:old?.at||Date.now(),up:Date.now()});
     files.forEach(f=>f.saved=true);const g=gone;gone=[];$('dPay').close();drop(g)})};
 $('dPay').addEventListener('close',()=>{/* cancelou: apaga o que subiu e não foi salvo */
   drop([...files,...gone].filter(f=>f.id&&!f.saved));files=[];gone=[]});
@@ -360,12 +368,12 @@ $('fBk').onsubmit=async e=>{e.preventDefault();if(!bk)return;
 /* confere o arquivo inteiro antes de trocar qualquer coisa */
 function valida(o){const S=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x),C=x=>Number.isSafeInteger(x)&&x>=0,M=x=>/^\d{4}-(0[1-9]|1[0-2])$/.test(x),A=Array.isArray;
   if(o?.app!=='contas-irmao'||o.v!==1||!A(o.debts)||!A(o.pays)||!A(o.files))return false;
-  return o.debts.every(d=>S(d.id)&&typeof d.name==='string'&&C(d.total)&&d.total>0&&M(d.start)&&C(d.dueDay||0)&&A(d.people)&&d.people.every(p=>S(p.id)&&typeof p.name==='string'&&C(p.monthly)))
-    &&o.pays.every(p=>S(p.id)&&S(p.debt)&&S(p.pid)&&M(p.ym)&&C(p.exp)&&C(p.amount)&&/^\d{4}-\d\d-\d\d$/.test(p.date)&&A(p.files||[])&&(p.files||[]).every(f=>S(f.id)))
+  return o.debts.every(d=>S(d.id)&&typeof d.name==='string'&&C(d.total||0)&&A(d.people)&&d.people.length>0&&d.people.every(p=>S(p.id)&&typeof p.name==='string')&&A(d.parts)&&d.parts.length>0&&d.parts.every(t=>dataOk(t.due)&&C(t.each)&&t.each>0))
+    &&o.pays.every(p=>S(p.id)&&S(p.debt)&&S(p.pid)&&M(p.ym)&&C(p.amount)&&/^\d{4}-\d\d-\d\d$/.test(p.date)&&A(p.files||[])&&(p.files||[]).every(f=>S(f.id)))
     &&o.files.every(f=>S(f.id)&&['image/jpeg','application/pdf'].includes(f.type)&&typeof f.b64==='string')}
 $('bkF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('eBk').textContent='';let o,fl;
   try{o=JSON.parse(await f.text());if(!valida(o))throw 0;fl=o.files.map(x=>({id:x.id,type:x.type,at:x.at||0,buf:unb(x.b64)}))}catch{$('eBk').textContent='Esse arquivo não é um backup do Contas Irmão, ou está incompleto.';return}
-  confirmar('Restaurar este backup?',`Ele tem ${o.debts.length} ${o.debts.length===1?'dívida':'dívidas'} e ${o.pays.length} ${o.pays.length===1?'pagamento':'pagamentos'}, de ${new Date(o.em).toLocaleDateString('pt-BR')}.${debts.length?' Tudo o que está no app agora será substituído.':''}`,async()=>{
+  confirmar('Restaurar este backup?',`Ele tem ${o.debts.length} ${o.debts.length===1?'divisão':'divisões'} e ${o.pays.length} ${o.pays.length===1?'pagamento':'pagamentos'}, de ${new Date(o.em).toLocaleDateString('pt-BR')}.${debts.length?' Tudo o que está no app agora será substituído.':''}`,async()=>{
     await Loja.swap({debts:o.debts,pays:o.pays,files:fl});for(const k in urls)delete urls[k];sel=ym=null;put('backup',o.em);await reload();$('dBk').close()},'Restaurar')};
 
 const casa=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;

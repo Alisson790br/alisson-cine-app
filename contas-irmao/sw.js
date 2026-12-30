@@ -1,6 +1,6 @@
 // Guarda só a "casca" do app para abrir sem internet. As contas ficam no IndexedDB, fora daqui.
 // Mudou algum arquivo? Suba o número da versão.
-const P = 'contas-irmao-', C = P + 'v1';
+const P = 'contas-irmao-', C = P + 'v2';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon180.png', 'icon192.png', 'icon512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 // Apaga só versões antigas deste app: os outros apps do repositório dividem o mesmo endereço.
